@@ -43,7 +43,7 @@ Authorization: Bearer <your_token>
 
 | 参数名 | 类型 | 必选 | 描述 |
 | :--- | :--- | :--- | :--- |
-| `favorites` | []string | 是 | 用户的收藏列表，作为推荐的种子数据。 |
+| `favorites` | []string | 否 | 用户的收藏列表，作为推荐的种子数据。省略、传空数组或空 body 时按冷启动处理，返回热门兜底推荐。 |
 
 ### 请求示例
 
@@ -72,7 +72,7 @@ curl -X POST -H "Authorization: Bearer sk-token-alice" \
 ### 响应结构 (Response)
 
 #### 同步响应 (Synchronous Response)
-请求成功后，立即返回推荐结果。
+请求成功后，立即返回推荐结果。`items` 已全局去重，并按相关性分数 `score` 降序排列（被多路召回同时命中的歌曲分数更高、排序更靠前）。
 ```json
 {
   "scene": "music",
@@ -80,8 +80,8 @@ curl -X POST -H "Authorization: Bearer sk-token-alice" \
     {
       "id": "歌曲名称",
       "name": "歌曲名称",
-      "score": 0,
-      "source": "召回源名称 (e.g., xinhuo_recall_1)",
+      "score": 78,
+      "source": "召回源名称 (e.g., doubao_recall_classic)",
       "meta_data": null
     },
     ...
@@ -174,8 +174,8 @@ curl -X GET -H "Authorization: Bearer sk-token-alice" \
       {
         "id": "歌曲A",
         "name": "歌曲A",
-        "score": 0.9,
-        "source": "llm_recall",
+        "score": 78,
+        "source": "doubao_recall_classic",
         "meta_data": null
       }
     ]

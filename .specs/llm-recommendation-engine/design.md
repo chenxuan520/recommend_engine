@@ -24,12 +24,14 @@ graph TD
     
     subgraph "Execution Flow"
         Ctx[Workflow Context]
-        Engine --Execute Node 1--> Node1[LLM Recall Node]
+        Engine --Execute Node 1--> Node1[Parallel: Multi LLM Recall + 去重/共识加权]
         Node1 --Update Ctx--> Ctx
         Engine --Execute Node 2--> Node2[History Filter Node]
         Node2 --Update Ctx--> Ctx
-        Engine --Execute Node 3--> Node3[Simple Rank Node]
+        Engine --Execute Node 3--> Node3[Favorites Filter Node]
         Node3 --Update Ctx--> Ctx
+        Engine --Execute Node 4--> Node4[Relevance Rank Node desc]
+        Node4 --Update Ctx--> Ctx
     end
     
     User[User Provider] --> Ctx
@@ -53,10 +55,11 @@ graph TD
         mu             sync.RWMutex
         Candidates     []*Item            // 当前候选集（随流程不断变化）
         RecallResults  map[string][]*Item // Key: 召回源名称
-        
+        seen           map[string]*Item   // 去重索引：Key 为 Item.ID（空则 Name）
         // ...
     }
     ```
+    > **召回合并去重 + 共识加权**：`SetRecallResult`/`AddCandidates` 写入候选集时按 `seen` 去重；被多路召回同时命中的条目会把 `Score` 累加到同一对象上作为「共识」信号，使其在后续精排中排得更靠前。
 
 *   **`Node`**: 通用节点接口。
 *   **`ParallelNode`**: 组合节点，负责并发执行子节点。
@@ -75,38 +78,39 @@ graph TD
     {
       "pipelines": {
         "music": {
-          "description": "主音乐推荐流",
-          "timeout_ms": 5000,
+          "description": "Music Recommendation Pipeline",
+          "timeout_ms": 300000,
           "nodes": [
             {
-              "name": "multi_source_recall",
+              "name": "llm_recall_group",
               "type": "parallel",
               "nodes": [
                 {
-                  "name": "llm_gpt4_recall",
-                  "type": "recall",
-                  "config": { "model": "gpt-4" }
+                  "name": "doubao_recall_classic",
+                  "type": "recall_llm",
+                  "config": { "llm_config_key": "doubao", "count": 40, "temperature": 0.4, "variant": "侧重经典代表作" }
                 },
                 {
-                  "name": "llm_deepseek_recall",
-                  "type": "recall",
-                  "config": { "model": "deepseek-v3" }
+                  "name": "doubao_recall_niche",
+                  "type": "recall_llm",
+                  "config": { "llm_config_key": "doubao", "count": 40, "temperature": 0.8, "variant": "侧重小众冷门" }
                 }
               ]
             },
             {
-              "name": "history_dedup_filter",
-              "type": "filter",
-              "config": {
-                "lookback_days": 7
-              }
+              "name": "history_dedup",
+              "type": "filter_history",
+              "config": { "lookback_days": 1 }
             },
             {
-              "name": "simple_score_rank",
-              "type": "rank",
-              "config": {
-                "order": "desc"
-              }
+              "name": "favorites_dedup",
+              "type": "filter_favorites",
+              "config": {}
+            },
+            {
+              "name": "relevance_rank",
+              "type": "rank_simple",
+              "config": { "order": "desc", "limit": 30 }
             }
           ]
         }
@@ -117,15 +121,20 @@ graph TD
 ### 3. Node Implementations (`internal/nodes`)
 
 *   **`LLMRecallNode`**: 实现 `Node` 接口。
-    *   从 `WorkflowContext` 读取 `User.Favorites`。
-    *   调用 LLM 服务。
-    *   将结果写入 `WorkflowContext.Candidates`。
+    *   从 `WorkflowContext` 读取 `User.Favorites`；为空时改用「热门兜底」Prompt（冷启动）。
+    *   支持 `variant`（召回视角）与 `temperature`（采样温度）配置，用于差异化多路召回。
+    *   调用 LLM 服务，按返回顺序给每个 `Item.Score` 赋「位置分」（越靠前越相关）。
+    *   通过 `SetRecallResult` 写入 `WorkflowContext`（合并时自动去重 + 共识加权）。
 *   **`HistoryFilterNode`**: 实现 `Node` 接口。
     *   读取 `WorkflowContext.Candidates`。
-    *   调用 `HistoryStore` 获取历史。
-    *   剔除重复项，更新 `WorkflowContext.Candidates`。
-*   **`RankNode`**: 实现 `Node` 接口。
-    *   对 `WorkflowContext.Candidates` 进行排序。
+    *   调用 `HistoryStore` 获取 `lookback_days`（默认 1 天）内的历史。
+    *   剔除命中历史的项，更新 `WorkflowContext.Candidates`。
+*   **`FavoritesFilterNode`**: 实现 `Node` 接口。
+    *   过滤掉本次请求 `favorites` 中已收藏的歌曲，避免推荐用户已有内容。
+*   **`SimpleRankNode`**: 实现 `Node` 接口。
+    *   对 `WorkflowContext.Candidates` 按 `Score` 排序（`order: desc/asc`）或 `shuffle`，并按 `limit` 截断。当前 `music` 流程使用 `desc`，即按相关性/共识分降序。
+*   **`MixFavoritesRankNode`**（可选混排）: 实现 `Node` 接口。
+    *   随机回捞少量收藏、去重后随机插入候选集（不打乱既有排序）。默认不在 `music` 流程启用。
 
 ## 数据模型
 

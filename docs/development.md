@@ -124,10 +124,14 @@ llms:
   "type": "recall_llm",
   "config": {
     "llm_config_key": "deepseek",  // <--- 对应 llm.yaml 中的 key
-    "count": 20
+    "count": 20,
+    "temperature": 0.8,            // 可选：采样温度，多路召回设不同值可增加多样性
+    "variant": "侧重小众冷门作品"   // 可选：召回视角，会作为额外偏好拼进 Prompt
   }
 }
 ```
+
+> 多路召回小技巧：在同一个 `parallel` 组里放多个 `recall_llm`，给它们配置不同的 `variant` 和 `temperature`，即可让各路产出差异化结果；合并时框架会自动按歌曲去重，并对被多路命中的歌曲累加分数（共识加权）。
 
 ### 场景 B: 接入不兼容 OpenAI 接口的模型
 

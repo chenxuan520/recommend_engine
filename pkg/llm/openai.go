@@ -27,11 +27,24 @@ type OpenAIClient struct {
 	model      string
 }
 
-type Option func(*OpenAIClient)
+// requestParams 承载单次请求可覆盖的参数。
+// Option 作用于「每请求」的副本而非共享的 client 实例，保证并发安全。
+type requestParams struct {
+	model       string
+	temperature *float64
+}
+
+type Option func(*requestParams)
 
 func WithModel(model string) Option {
-	return func(c *OpenAIClient) {
-		c.model = model
+	return func(p *requestParams) {
+		p.model = model
+	}
+}
+
+func WithTemperature(t float64) Option {
+	return func(p *requestParams) {
+		p.temperature = &t
 	}
 }
 
@@ -47,8 +60,9 @@ func NewOpenAIClient(endpoint, apiKey string, model string) *OpenAIClient {
 }
 
 type chatRequest struct {
-	Model    string    `json:"model"`
-	Messages []Message `json:"messages"`
+	Model       string    `json:"model"`
+	Messages    []Message `json:"messages"`
+	Temperature *float64  `json:"temperature,omitempty"`
 }
 
 type chatResponse struct {
@@ -58,14 +72,16 @@ type chatResponse struct {
 }
 
 func (c *OpenAIClient) Chat(ctx context.Context, messages []Message, options ...Option) (string, error) {
-	// Apply options if needed (e.g. override model per request)
-	// For simplicity, we use the client's default model unless changed here,
-	// but the current structure applies options to the client instance which is not thread safe for per-request options.
-	// For MVP, we'll just use the configured model.
+	// 以 client 默认值为基准，把每个 Option 应用到请求级副本上（并发安全，不改动共享 client）
+	params := requestParams{model: c.model}
+	for _, opt := range options {
+		opt(&params)
+	}
 
 	reqBody := chatRequest{
-		Model:    c.model,
-		Messages: messages,
+		Model:       params.model,
+		Messages:    messages,
+		Temperature: params.temperature,
 	}
 
 	jsonBody, err := json.Marshal(reqBody)

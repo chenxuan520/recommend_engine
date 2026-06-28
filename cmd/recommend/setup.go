@@ -31,8 +31,10 @@ func RegisterNodes(llmCfg *LLMGlobalConfig, llmConfigPath string, historyStore h
 
 		// 获取其他参数
 		count, _ := cfg.Config["count"].(float64)
+		variant, _ := cfg.Config["variant"].(string)         // 召回视角，用于差异化多路召回
+		temperature, _ := cfg.Config["temperature"].(float64) // 采样温度，<=0 表示不显式设置
 
-		return nodes.NewLLMRecallNode(cfg.Name, client, int(count)), nil
+		return nodes.NewLLMRecallNode(cfg.Name, client, int(count), variant, temperature), nil
 	})
 
 	// 注册 History Filter (使用闭包注入 historyStore)

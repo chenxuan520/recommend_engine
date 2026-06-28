@@ -38,3 +38,12 @@
   - [x] 7.2 成功运行 HTTP 服务
   - [x] 7.3 验证推荐接口返回正常数据
   - [x] 7.4 验证历史记录正确写入
+
+- [x] 8. 推荐质量优化（去重 / 共识 / 差异化召回 / 相关性排序 / 冷启动）
+  - [x] 8.1 召回合并去重 + 多路共识加权（workflow/context.go）
+  - [x] 8.2 修复 LLM Client 的 Option/temperature 机制（pkg/llm/openai.go）
+  - [x] 8.3 差异化多路召回：recall_llm 支持 variant/temperature，pipeline 配置四路差异化
+  - [x] 8.4 召回赋相关性分，rank_simple 改为 order: desc
+  - [x] 8.5 理顺 favorites：保留 filter_favorites，移除并修复 rank_mix_favorites
+  - [x] 8.6 冷启动兜底（空收藏走热门 Prompt）+ favorites 入参放宽为可选
+  - [x] 8.7 端到端验证：真实 doubao 召回，结果零重复、按相关性降序、连续请求不重复

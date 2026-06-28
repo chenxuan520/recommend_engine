@@ -56,3 +56,23 @@
     - 串联 UserProvider, Engine 和各个 Node
     - 处理命令行参数 (UserID, Scenario)
     - _需求: 1.1_
+
+- [ ] 8. 推荐质量优化（去重 / 共识 / 差异化召回 / 相关性排序 / 冷启动）
+  - [ ] 8.1 召回合并去重 + 多路共识加权
+    - 在 `workflow.Context` 维护去重索引，多路命中累加 `Score`
+    - _需求: 5.1, 5.2, 5.3_
+  - [ ] 8.2 修复 LLM Client 的 Option/temperature 机制
+    - `pkg/llm` 真正应用 Option，请求体补 `temperature`
+    - _需求: 6.1_
+  - [ ] 8.3 差异化多路召回
+    - `recall_llm` 支持 `variant`/`temperature`，pipeline 配置四路差异化
+    - _需求: 6.1, 6.2_
+  - [ ] 8.4 相关性排序
+    - 召回按返回顺序赋位置分，`rank_simple` 改为 `order: desc`
+    - _需求: 7.1, 7.2_
+  - [ ] 8.5 理顺收藏过滤与混排
+    - 保留 `filter_favorites`；将 `rank_mix_favorites` 移出 music 流程并修复其实现
+    - _需求: 8.1_
+  - [ ] 8.6 冷启动兜底与入参放宽
+    - 空收藏走热门兜底 Prompt；`favorites` 放宽为可选
+    - _需求: 8.2, 8.3_

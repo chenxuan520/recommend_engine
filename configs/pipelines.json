@@ -9,35 +9,43 @@
           "type": "parallel",
           "nodes": [
             {
-              "name": "doubao_recall_1",
+              "name": "doubao_recall_classic",
               "type": "recall_llm",
               "config": {
                 "llm_config_key": "doubao",
-                "count": 50
+                "count": 40,
+                "temperature": 0.4,
+                "variant": "侧重风格高度贴合的经典代表作与传唱度高的歌曲"
               }
             },
             {
-              "name": "doubao_recall_2",
+              "name": "doubao_recall_niche",
               "type": "recall_llm",
               "config": {
                 "llm_config_key": "doubao",
-                "count": 50
+                "count": 40,
+                "temperature": 0.8,
+                "variant": "侧重同风格中的小众、冷门宝藏歌曲，尽量避免大热门"
               }
             },
             {
-              "name": "doubao_recall_3",
+              "name": "doubao_recall_fresh",
               "type": "recall_llm",
               "config": {
                 "llm_config_key": "doubao",
-                "count": 50
+                "count": 40,
+                "temperature": 0.9,
+                "variant": "侧重相似曲风的近年新歌与新晋艺人作品"
               }
             },
             {
-              "name": "doubao_recall_4",
+              "name": "doubao_recall_mood",
               "type": "recall_llm",
               "config": {
                 "llm_config_key": "doubao",
-                "count": 50
+                "count": 40,
+                "temperature": 1.0,
+                "variant": "侧重情绪与氛围相近、可适度跨曲风的歌曲"
               }
             }
           ]
@@ -55,18 +63,11 @@
           "config": {}
         },
         {
-          "name": "shuffle_rank",
+          "name": "relevance_rank",
           "type": "rank_simple",
           "config": {
-            "order": "shuffle",
+            "order": "desc",
             "limit": 30
-          }
-        },
-        {
-          "name": "mix_favorites",
-          "type": "rank_mix_favorites",
-          "config": {
-            "mix_count": 2
           }
         }
       ]

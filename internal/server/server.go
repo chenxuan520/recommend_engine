@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -135,7 +137,8 @@ func (s *Server) authMiddleware() gin.HandlerFunc {
 
 type RecommendRequest struct {
 	// Scene     string   `json:"scene"` // 移除 Scene 字段，改用 URL Path 参数
-	Favorites []string `json:"favorites" binding:"required"`
+	// favorites 可选：为空（或空 body）时视为冷启动，召回节点会走热门兜底
+	Favorites []string `json:"favorites"`
 }
 
 // handleRecommend 处理推荐请求
@@ -148,9 +151,10 @@ func (s *Server) handleRecommend(c *gin.Context) {
 		return
 	}
 
-	// 2. 解析请求参数 (favorites)
+	// 2. 解析请求参数 (favorites 可选)
+	// 容忍空 body（io.EOF）：无收藏即冷启动，交由召回节点走热门兜底
 	var req RecommendRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body: " + err.Error()})
 		return
 	}
