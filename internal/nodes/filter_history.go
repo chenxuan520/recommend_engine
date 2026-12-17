@@ -2,9 +2,12 @@ package nodes
 
 import (
 	"fmt"
+	"strings"
 
+	"recommend_engine/internal/catalog"
 	"recommend_engine/internal/history"
 	"recommend_engine/internal/model"
+	"recommend_engine/internal/profile"
 	"recommend_engine/internal/workflow"
 )
 
@@ -46,29 +49,59 @@ func (n *HistoryFilterNode) Execute(ctx *workflow.Context) error {
 		domain = d
 	}
 
-	historyItems, err := n.store.GetRecentHistory(ctx.UserID, domain, n.lookbackDays)
+	var historyItems []string
+	var err error
+	if prof, ok := ctx.Profile.(*profile.UserProfile); ok && prof != nil && prof.Mode == profile.ModeDaily {
+		historyItems, err = n.store.GetHistoryExcludingDate(ctx.UserID, domain, n.lookbackDays, prof.DateKey)
+	} else {
+		historyItems, err = n.store.GetRecentHistory(ctx.UserID, domain, n.lookbackDays)
+	}
 	if err != nil {
 		// 历史获取失败是否阻断流程？
 		// 策略：记录日志，降级为不顾虑历史
 		ctx.AddLog(fmt.Sprintf("Failed to get history: %v", err))
-		return nil 
+		return nil
 	}
 
-	// 构建历史 Set
-	historySet := make(map[string]struct{})
+	// 构建历史 Set（支持精确歌名及归一化/基础歌名匹配）
+	historySet := make(map[string]struct{}, len(historyItems))
+	seenTitles := make(map[string]struct{}, len(historyItems)*2)
 	for _, item := range historyItems {
 		historySet[item] = struct{}{}
 	}
+	catalog.CollectSeenTitles(historyItems, seenTitles)
 
 	// 过滤
 	var kept []*model.Item
 	filteredCount := 0
 	for _, item := range candidates {
-		if _, exists := historySet[item.Name]; !exists {
-			kept = append(kept, item)
-		} else {
+		if _, exists := historySet[item.Name]; exists {
 			filteredCount++
+			continue
 		}
+		nt := catalog.NormalizeTitle(item.Name)
+		bt := catalog.StripBaseTitle(nt)
+		if nt != "" {
+			if _, dup := seenTitles[nt]; dup {
+				filteredCount++
+				continue
+			}
+			if _, dup := seenTitles[strings.ReplaceAll(nt, "·", "")]; dup {
+				filteredCount++
+				continue
+			}
+		}
+		if bt != "" {
+			if _, dup := seenTitles[bt]; dup {
+				filteredCount++
+				continue
+			}
+			if _, dup := seenTitles[strings.ReplaceAll(bt, "·", "")]; dup {
+				filteredCount++
+				continue
+			}
+		}
+		kept = append(kept, item)
 	}
 
 	// 更新 Context

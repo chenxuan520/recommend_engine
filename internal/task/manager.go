@@ -40,7 +40,7 @@ func NewManager() *Manager {
 	}
 }
 
-// NewTask creates a new task, stores it, and returns it.
+// NewTask creates a new task, stores it, and returns a snapshot copy.
 func (m *Manager) NewTask() *Task {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -51,10 +51,11 @@ func (m *Manager) NewTask() *Task {
 		CreatedAt: time.Now(),
 	}
 	m.tasks[task.ID] = task
-	return task
+	cp := *task
+	return &cp
 }
 
-// GetTask retrieves a task by its ID.
+// GetTask retrieves a snapshot copy of a task by its ID.
 func (m *Manager) GetTask(id string) (*Task, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -63,7 +64,8 @@ func (m *Manager) GetTask(id string) (*Task, error) {
 	if !exists {
 		return nil, fmt.Errorf("task with ID '%s' not found", id)
 	}
-	return task, nil
+	cp := *task
+	return &cp, nil
 }
 
 // UpdateStatus updates the status of a task.

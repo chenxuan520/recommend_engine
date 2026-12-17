@@ -1,0 +1,129 @@
+{
+  "pipelines": {
+    "music": {
+      "description": "Zero-LLM Four-Stage Multimodal Music Pipeline (<30ms local, 343k v2 catalog, 14-day freshness)",
+      "timeout_ms": 10000,
+      "nodes": [
+        {
+          "name": "user_profile",
+          "type": "profile_builder",
+          "config": {
+            "catalog_path": "models/v2/music_catalog_v2.json.gz",
+            "audio_index_path": "models/v2/music_audio_v2_int8.bin",
+            "cf_index_path": "models/v2/music_cf_v2_int8.bin",
+            "lookback_days": 14,
+            "default_mode": "refresh",
+            "cluster_jitter": 0.15
+          }
+        },
+        {
+          "name": "multi_channel_recall",
+          "type": "parallel",
+          "nodes": [
+            {
+              "name": "audio_recall_balanced",
+              "type": "recall_vector",
+              "config": {
+                "space": "audio",
+                "index_path": "models/v2/music_audio_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 180,
+                "min_playlists": 4,
+                "popularity_alpha": -0.05,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.025,
+                "max_per_artist": 4,
+                "filter_fanfic": true,
+                "is_discovery": false,
+                "score_scale": 52.0
+              }
+            },
+            {
+              "name": "playlist_cf_recall",
+              "type": "recall_vector",
+              "config": {
+                "space": "cf",
+                "index_path": "models/v2/music_cf_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 180,
+                "min_playlists": 3,
+                "popularity_alpha": -0.02,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.020,
+                "max_per_artist": 4,
+                "filter_fanfic": true,
+                "is_discovery": false,
+                "score_scale": 48.0
+              }
+            },
+            {
+              "name": "audio_recall_discovery",
+              "type": "recall_vector",
+              "config": {
+                "space": "audio",
+                "index_path": "models/v2/music_audio_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 120,
+                "min_playlists": 2,
+                "max_playlists": 35,
+                "min_similarity": 0.76,
+                "popularity_alpha": 0.01,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.030,
+                "max_per_artist": 3,
+                "filter_fanfic": true,
+                "is_discovery": true,
+                "score_scale": 24.0
+              }
+            },
+            {
+              "name": "graph_recall",
+              "type": "recall_graph",
+              "config": {
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 100,
+                "min_playlists": 4,
+                "artist_quota": 50,
+                "tag_quota": 50,
+                "max_per_artist": 3,
+                "filter_fanfic": true,
+                "score_scale": 30.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "multi_feature_rank",
+          "type": "rank_multifeature",
+          "config": {
+            "w_audio": 0.36,
+            "w_cf": 0.28,
+            "w_consensus": 0.14,
+            "w_popularity": 0.12,
+            "w_lang": 0.06,
+            "w_tag": 0.06,
+            "w_dislike": 0.35,
+            "w_jitter": 0.035,
+            "pop_saturation": 120.0,
+            "limit": 320
+          }
+        },
+        {
+          "name": "mmr_rerank",
+          "type": "rerank_mmr",
+          "config": {
+            "limit": 30,
+            "lambda": 0.78,
+            "mmr_window": 8,
+            "max_per_artist": 2,
+            "artist_window": 5,
+            "explore_ratio": 0.15,
+            "explore_min_sim": 0.75,
+            "explore_max_pl": 35,
+            "dedup_base_title": true
+          }
+        }
+      ]
+    }
+  }
+}

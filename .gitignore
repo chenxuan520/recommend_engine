@@ -9,8 +9,10 @@ llm.yaml
 # configs/llm.yaml 
 # configs/users.yaml
 
-# Data
+# Data & Models
 data/history.jsonl
+data/feedback.jsonl
+models/
 *.log
 nohup.out
 

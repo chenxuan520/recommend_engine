@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -69,5 +70,53 @@ func TestCleanup(t *testing.T) {
 	}
 	if len(store2.records) != expectedCount {
 		t.Errorf("expected %d records after reload, got %d", expectedCount, len(store2.records))
+	}
+}
+
+func TestHistoryCalendarDayWindowLargeLinesAndAtomicRewrite(t *testing.T) {
+	dir := t.TempDir()
+	filePath := filepath.Join(dir, "hist.jsonl")
+
+	// Write a >64KB line (alongside old dated records) to ensure scanner handles >64KB lines and future date overrides
+	veryLongTitle := strings.Repeat("长歌名_", 12000) // >80KB UTF-8
+	f, err := os.Create(filePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enc := json.NewEncoder(f)
+	// Record 10 days before 2099-06-15 -> should be included for anchor=2099-06-15 (within 14 calendar days regardless of wall-clock Now)
+	_ = enc.Encode(Record{UserID: "u1", ItemName: "future_anchor_in_window", Domain: "music_daily", Timestamp: 1, DateKey: "2099-06-05"})
+	// Record 20 days before 2099-06-15 -> outside 14-day window
+	_ = enc.Encode(Record{UserID: "u1", ItemName: "future_anchor_out_window", Domain: "music_daily", Timestamp: 1, DateKey: "2099-05-26"})
+	// Same-day record -> excluded for same-day anchor 2099-06-15
+	_ = enc.Encode(Record{UserID: "u1", ItemName: "future_anchor_same_day", Domain: "music_daily", Timestamp: 1, DateKey: "2099-06-15"})
+	// Legacy large line
+	_ = enc.Encode(Record{UserID: "u_big", ItemName: veryLongTitle, Domain: "music", Timestamp: time.Now().Unix(), DateKey: time.Now().Format("2006-01-02")})
+	_ = f.Close()
+
+	store, err := NewFileStore(filePath)
+	if err != nil {
+		t.Fatalf("NewFileStore failed on >64KB line: %v", err)
+	}
+
+	got, err := store.GetHistoryExcludingDate("u1", "music_daily", 14, "2099-06-15")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != "future_anchor_in_window" {
+		t.Fatalf("unexpected calendar-day window history: %v", got)
+	}
+
+	if err := store.ClearUserHistory("u_big", "music"); err != nil {
+		t.Fatalf("atomic ClearUserHistory failed: %v", err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		if strings.HasPrefix(e.Name(), ".history-") {
+			t.Fatalf("stray temp file left behind: %s", e.Name())
+		}
 	}
 }

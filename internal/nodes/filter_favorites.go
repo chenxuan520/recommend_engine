@@ -2,7 +2,9 @@ package nodes
 
 import (
 	"fmt"
+	"strings"
 
+	"recommend_engine/internal/catalog"
 	"recommend_engine/internal/model"
 	"recommend_engine/internal/workflow"
 )
@@ -26,21 +28,36 @@ func (n *FavoritesFilterNode) Execute(ctx *workflow.Context) error {
 		return nil
 	}
 
-	// 构建收藏 Set
-	favSet := make(map[string]struct{})
-	for _, name := range ctx.User.Favorites {
-		favSet[name] = struct{}{}
+	favExact := make(map[string]struct{}, len(ctx.User.Favorites))
+	favNorm := make(map[string]struct{}, len(ctx.User.Favorites)*3)
+	for _, raw := range ctx.User.Favorites {
+		favExact[raw] = struct{}{}
 	}
+	catalog.CollectSeenTitles(ctx.User.Favorites, favNorm)
 
 	var kept []*model.Item
 	filteredCount := 0
 
 	for _, item := range candidates {
-		if _, exists := favSet[item.Name]; !exists {
-			kept = append(kept, item)
-		} else {
+		if _, exists := favExact[item.Name]; exists {
 			filteredCount++
+			continue
 		}
+		nt := catalog.NormalizeTitle(item.Name)
+		bt := catalog.StripBaseTitle(nt)
+		if _, exists := favNorm[nt]; exists {
+			filteredCount++
+			continue
+		}
+		if _, exists := favNorm[bt]; exists {
+			filteredCount++
+			continue
+		}
+		if _, exists := favNorm[strings.ReplaceAll(bt, "·", "")]; exists {
+			filteredCount++
+			continue
+		}
+		kept = append(kept, item)
 	}
 
 	ctx.UpdateCandidates(kept)

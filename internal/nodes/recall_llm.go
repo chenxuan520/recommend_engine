@@ -7,6 +7,7 @@ import (
 
 	"recommend_engine/internal/logger"
 	"recommend_engine/internal/model"
+	"recommend_engine/internal/profile"
 	"recommend_engine/internal/workflow"
 	"recommend_engine/pkg/llm"
 )
@@ -92,6 +93,7 @@ func (n *LLMRecallNode) Execute(ctx *workflow.Context) error {
 	}
 
 	// 转换为 Items；按 LLM 返回顺序赋相关性分（越靠前越相关），供下游精排使用
+	prof, _ := ctx.Profile.(*profile.UserProfile)
 	total := len(songNames)
 	var items []*model.Item
 	for i, name := range songNames {
@@ -101,12 +103,29 @@ func (n *LLMRecallNode) Execute(ctx *workflow.Context) error {
 			continue
 		}
 
-		items = append(items, &model.Item{
+		item := &model.Item{
 			ID:     name, // 简单起见 ID 使用 name
 			Name:   name,
 			Score:  float64(total - i), // 位置分：保留 LLM 给出的相关性顺序
 			Source: n.name,             // 使用节点名作为来源标记 (e.g., llm_gpt4)
-		})
+		}
+		if prof != nil && prof.Catalog != nil {
+			if row, ok := prof.Catalog.ResolveSong(name, false); ok && row >= 0 && row < prof.Catalog.Len() {
+				s := prof.Catalog.SongView(row)
+				item.ID = s.Name
+				item.Name = s.Name
+				item.MetaData = map[string]interface{}{
+					"row_idx":      row,
+					"song_id":      s.ID,
+					"artist":       s.Artist,
+					"language":     s.Language,
+					"n_playlists":  s.NPlaylists,
+					"top_tags":     s.TopTags,
+					"is_discovery": false,
+				}
+			}
+		}
+		items = append(items, item)
 	}
 
 	// 写入 Context

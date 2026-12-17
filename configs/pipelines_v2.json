@@ -1,0 +1,482 @@
+{
+  "pipelines": {
+    "music": {
+      "description": "默认推荐流（每次刷新换一批 · 14天防重 · 四阶段精排MMR）",
+      "timeout_ms": 10000,
+      "nodes": [
+        {
+          "name": "user_profile",
+          "type": "profile_builder",
+          "config": {
+            "catalog_path": "models/v2/music_catalog_v2.json.gz",
+            "audio_index_path": "models/v2/music_audio_v2_int8.bin",
+            "cf_index_path": "models/v2/music_cf_v2_int8.bin",
+            "lookback_days": 14,
+            "default_mode": "refresh",
+            "cluster_jitter": 0.15
+          }
+        },
+        {
+          "name": "multi_channel_recall",
+          "type": "parallel",
+          "nodes": [
+            {
+              "name": "audio_recall_balanced",
+              "type": "recall_vector",
+              "config": {
+                "space": "audio",
+                "index_path": "models/v2/music_audio_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 180,
+                "min_playlists": 4,
+                "popularity_alpha": -0.05,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.025,
+                "max_per_artist": 4,
+                "filter_fanfic": true,
+                "is_discovery": false,
+                "score_scale": 52.0
+              }
+            },
+            {
+              "name": "playlist_cf_recall",
+              "type": "recall_vector",
+              "config": {
+                "space": "cf",
+                "index_path": "models/v2/music_cf_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 180,
+                "min_playlists": 3,
+                "popularity_alpha": -0.02,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.020,
+                "max_per_artist": 4,
+                "filter_fanfic": true,
+                "is_discovery": false,
+                "score_scale": 48.0
+              }
+            },
+            {
+              "name": "audio_recall_discovery",
+              "type": "recall_vector",
+              "config": {
+                "space": "audio",
+                "index_path": "models/v2/music_audio_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 120,
+                "min_playlists": 2,
+                "max_playlists": 35,
+                "min_similarity": 0.76,
+                "popularity_alpha": 0.01,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.030,
+                "max_per_artist": 3,
+                "filter_fanfic": true,
+                "is_discovery": true,
+                "score_scale": 24.0
+              }
+            },
+            {
+              "name": "graph_recall",
+              "type": "recall_graph",
+              "config": {
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 100,
+                "min_playlists": 4,
+                "artist_quota": 50,
+                "tag_quota": 50,
+                "max_per_artist": 3,
+                "filter_fanfic": true,
+                "score_scale": 30.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "multi_feature_rank",
+          "type": "rank_multifeature",
+          "config": {
+            "w_audio": 0.36,
+            "w_cf": 0.28,
+            "w_consensus": 0.14,
+            "w_popularity": 0.12,
+            "w_lang": 0.06,
+            "w_tag": 0.06,
+            "w_dislike": 0.35,
+            "w_jitter": 0.035,
+            "pop_saturation": 120.0,
+            "limit": 320
+          }
+        },
+        {
+          "name": "mmr_rerank",
+          "type": "rerank_mmr",
+          "config": {
+            "limit": 30,
+            "lambda": 0.78,
+            "mmr_window": 8,
+            "max_per_artist": 2,
+            "artist_window": 5,
+            "explore_ratio": 0.15,
+            "explore_min_sim": 0.75,
+            "explore_max_pl": 35,
+            "dedup_base_title": true
+          }
+        }
+      ]
+    },
+    "music_daily": {
+      "description": "网易云风每日推荐（当天幂等固定 · 次日自动换新 · 14天跨日不重复）",
+      "timeout_ms": 10000,
+      "nodes": [
+        {
+          "name": "user_profile",
+          "type": "profile_builder",
+          "config": {
+            "catalog_path": "models/v2/music_catalog_v2.json.gz",
+            "audio_index_path": "models/v2/music_audio_v2_int8.bin",
+            "cf_index_path": "models/v2/music_cf_v2_int8.bin",
+            "lookback_days": 14,
+            "default_mode": "daily",
+            "cluster_jitter": 0.12
+          }
+        },
+        {
+          "name": "multi_channel_recall",
+          "type": "parallel",
+          "nodes": [
+            {
+              "name": "audio_recall_balanced",
+              "type": "recall_vector",
+              "config": {
+                "space": "audio",
+                "index_path": "models/v2/music_audio_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 180,
+                "min_playlists": 4,
+                "popularity_alpha": -0.05,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.025,
+                "max_per_artist": 4,
+                "filter_fanfic": true,
+                "is_discovery": false,
+                "score_scale": 52.0
+              }
+            },
+            {
+              "name": "playlist_cf_recall",
+              "type": "recall_vector",
+              "config": {
+                "space": "cf",
+                "index_path": "models/v2/music_cf_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 180,
+                "min_playlists": 3,
+                "popularity_alpha": -0.02,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.020,
+                "max_per_artist": 4,
+                "filter_fanfic": true,
+                "is_discovery": false,
+                "score_scale": 48.0
+              }
+            },
+            {
+              "name": "audio_recall_discovery",
+              "type": "recall_vector",
+              "config": {
+                "space": "audio",
+                "index_path": "models/v2/music_audio_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 120,
+                "min_playlists": 2,
+                "max_playlists": 35,
+                "min_similarity": 0.76,
+                "popularity_alpha": 0.01,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.030,
+                "max_per_artist": 3,
+                "filter_fanfic": true,
+                "is_discovery": true,
+                "score_scale": 24.0
+              }
+            },
+            {
+              "name": "graph_recall",
+              "type": "recall_graph",
+              "config": {
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 100,
+                "min_playlists": 4,
+                "artist_quota": 50,
+                "tag_quota": 50,
+                "max_per_artist": 3,
+                "filter_fanfic": true,
+                "score_scale": 30.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "multi_feature_rank",
+          "type": "rank_multifeature",
+          "config": {
+            "w_audio": 0.36,
+            "w_cf": 0.28,
+            "w_consensus": 0.14,
+            "w_popularity": 0.12,
+            "w_lang": 0.06,
+            "w_tag": 0.06,
+            "w_dislike": 0.35,
+            "w_jitter": 0.03,
+            "pop_saturation": 120.0,
+            "limit": 320
+          }
+        },
+        {
+          "name": "mmr_rerank",
+          "type": "rerank_mmr",
+          "config": {
+            "limit": 30,
+            "lambda": 0.78,
+            "mmr_window": 8,
+            "max_per_artist": 2,
+            "artist_window": 5,
+            "explore_ratio": 0.20,
+            "explore_min_sim": 0.75,
+            "explore_max_pl": 35,
+            "dedup_base_title": true
+          }
+        }
+      ]
+    },
+    "music_radar": {
+      "description": "私人探索雷达（更高音频探索权重 · 30% 宝藏新发现槽位）",
+      "timeout_ms": 10000,
+      "nodes": [
+        {
+          "name": "user_profile",
+          "type": "profile_builder",
+          "config": {
+            "catalog_path": "models/v2/music_catalog_v2.json.gz",
+            "audio_index_path": "models/v2/music_audio_v2_int8.bin",
+            "cf_index_path": "models/v2/music_cf_v2_int8.bin",
+            "lookback_days": 14,
+            "default_mode": "refresh",
+            "cluster_jitter": 0.22
+          }
+        },
+        {
+          "name": "multi_channel_recall",
+          "type": "parallel",
+          "nodes": [
+            {
+              "name": "audio_recall_balanced",
+              "type": "recall_vector",
+              "config": {
+                "space": "audio",
+                "index_path": "models/v2/music_audio_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 160,
+                "min_playlists": 3,
+                "popularity_alpha": -0.02,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.035,
+                "max_per_artist": 4,
+                "filter_fanfic": true,
+                "is_discovery": false,
+                "score_scale": 48.0
+              }
+            },
+            {
+              "name": "audio_recall_discovery",
+              "type": "recall_vector",
+              "config": {
+                "space": "audio",
+                "index_path": "models/v2/music_audio_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 180,
+                "min_playlists": 2,
+                "max_playlists": 50,
+                "min_similarity": 0.72,
+                "popularity_alpha": 0.02,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.035,
+                "max_per_artist": 3,
+                "filter_fanfic": true,
+                "is_discovery": true,
+                "score_scale": 42.0
+              }
+            },
+            {
+              "name": "playlist_cf_recall",
+              "type": "recall_vector",
+              "config": {
+                "space": "cf",
+                "index_path": "models/v2/music_cf_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 140,
+                "min_playlists": 2,
+                "popularity_alpha": 0.0,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.025,
+                "max_per_artist": 4,
+                "filter_fanfic": true,
+                "is_discovery": false,
+                "score_scale": 38.0
+              }
+            },
+            {
+              "name": "graph_recall",
+              "type": "recall_graph",
+              "config": {
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 80,
+                "min_playlists": 3,
+                "artist_quota": 40,
+                "tag_quota": 40,
+                "max_per_artist": 3,
+                "filter_fanfic": true,
+                "score_scale": 24.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "multi_feature_rank",
+          "type": "rank_multifeature",
+          "config": {
+            "w_audio": 0.44,
+            "w_cf": 0.20,
+            "w_consensus": 0.12,
+            "w_popularity": 0.06,
+            "w_lang": 0.06,
+            "w_tag": 0.08,
+            "w_dislike": 0.35,
+            "w_jitter": 0.05,
+            "pop_saturation": 100.0,
+            "limit": 320
+          }
+        },
+        {
+          "name": "mmr_rerank",
+          "type": "rerank_mmr",
+          "config": {
+            "limit": 30,
+            "lambda": 0.72,
+            "mmr_window": 10,
+            "max_per_artist": 2,
+            "artist_window": 6,
+            "explore_ratio": 0.30,
+            "explore_min_sim": 0.72,
+            "explore_max_pl": 50,
+            "dedup_base_title": true
+          }
+        }
+      ]
+    },
+    "music_similar": {
+      "description": "相似歌曲电台（弱化热门权重 · 高贴合声学与歌单共现）",
+      "timeout_ms": 10000,
+      "nodes": [
+        {
+          "name": "user_profile",
+          "type": "profile_builder",
+          "config": {
+            "catalog_path": "models/v2/music_catalog_v2.json.gz",
+            "audio_index_path": "models/v2/music_audio_v2_int8.bin",
+            "cf_index_path": "models/v2/music_cf_v2_int8.bin",
+            "lookback_days": 3,
+            "default_mode": "refresh",
+            "cluster_jitter": 0.08
+          }
+        },
+        {
+          "name": "multi_channel_recall",
+          "type": "parallel",
+          "nodes": [
+            {
+              "name": "audio_recall_balanced",
+              "type": "recall_vector",
+              "config": {
+                "space": "audio",
+                "index_path": "models/v2/music_audio_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 160,
+                "min_playlists": 3,
+                "popularity_alpha": -0.02,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.015,
+                "max_per_artist": 4,
+                "filter_fanfic": true,
+                "is_discovery": false,
+                "score_scale": 54.0
+              }
+            },
+            {
+              "name": "playlist_cf_recall",
+              "type": "recall_vector",
+              "config": {
+                "space": "cf",
+                "index_path": "models/v2/music_cf_v2_int8.bin",
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 160,
+                "min_playlists": 3,
+                "popularity_alpha": -0.01,
+                "lang_boost": 0.05,
+                "jitter_sigma": 0.015,
+                "max_per_artist": 4,
+                "filter_fanfic": true,
+                "is_discovery": false,
+                "score_scale": 50.0
+              }
+            },
+            {
+              "name": "graph_recall",
+              "type": "recall_graph",
+              "config": {
+                "catalog_path": "models/v2/music_catalog_v2.json.gz",
+                "count": 60,
+                "min_playlists": 4,
+                "artist_quota": 40,
+                "tag_quota": 20,
+                "max_per_artist": 2,
+                "filter_fanfic": true,
+                "score_scale": 24.0
+              }
+            }
+          ]
+        },
+        {
+          "name": "multi_feature_rank",
+          "type": "rank_multifeature",
+          "config": {
+            "w_audio": 0.48,
+            "w_cf": 0.32,
+            "w_consensus": 0.14,
+            "w_popularity": 0.04,
+            "w_lang": 0.05,
+            "w_tag": 0.05,
+            "w_dislike": 0.35,
+            "w_jitter": 0.015,
+            "pop_saturation": 100.0,
+            "limit": 240
+          }
+        },
+        {
+          "name": "mmr_rerank",
+          "type": "rerank_mmr",
+          "config": {
+            "limit": 30,
+            "lambda": 0.84,
+            "mmr_window": 6,
+            "max_per_artist": 2,
+            "artist_window": 4,
+            "explore_ratio": 0.0,
+            "dedup_base_title": true
+          }
+        }
+      ]
+    }
+  }
+}

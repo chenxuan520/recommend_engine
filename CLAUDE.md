@@ -6,55 +6,37 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 构建全部包：`go build -v ./...`
 - 构建服务二进制：`go build -o recommend-server ./cmd/recommend`
-- 本地运行：`go run ./cmd/recommend`
+- 本地运行（默认启用 `configs/pipelines_v2.json` 与 `/playground`）：`go run ./cmd/recommend`
 - 开启调试日志运行：`go run ./cmd/recommend -debug`
-- 运行全部 Go 测试：`go test -v ./...`
-- 运行单个测试：`go test -v ./path/to/package -run TestName`
-- 运行集成测试脚本：`./test/run.sh`
-- 运行异步集成测试脚本：`./test/test_async.sh`
+- 运行全部 Go 竞态检测测试：`go test -race -count=1 -v ./...`
+- 运行单个测试：`go test -race -v ./internal/nodes -run TestFourStageRefreshNeverRepeatsAndExplainable`
 
-本仓库的 README 和 CI 中没有提供 lint 命令，不要自行补充不存在的 lint 流程。
+本仓库的 Go 版本约束为 `go 1.18`（`go.mod`），编写代码时避免使用 Go 1.21+ 新增内置函数/包（如 `min`/`max`、`slices`、`maps`、`math/rand/v2`）。
 
 ## 配置与运行约定
 
-- 服务默认从 `configs/server.yaml` 读取配置，也可以通过命令行参数覆盖。
-- `cmd/recommend/config.go` 中的配置优先级为：CLI flags > `configs/server.yaml` > 硬编码默认值。
-- 关键参数：`-config`、`-port`、`-debug`、`-users`、`-pipelines`、`-llm`、`-history`。
+- 服务默认从 `configs/server.yaml` 读取配置，命令行 flags 优先级更高。
+- 关键参数：`-config`、`-port`、`-debug`、`-users`、`-pipelines`、`-llm`、`-history`、`-feedback`。
 - 关键配置文件：
   - `configs/users.yaml`：Bearer Token 鉴权用户
-  - `configs/llm.yaml`：按名称管理的 LLM endpoint / key / model
-  - `configs/demo_llm.yaml`：LLM 配置示例
-  - `configs/pipelines.json`：按 scene 定义推荐流水线
-  - `configs/server.yaml`：服务端口、debug 和配置路径
-- 推荐历史会持久化到配置中的 history 路径，默认是 `data/history.jsonl`。
-- README 中的本地 API 示例使用 `configs/users.yaml` 中的 Bearer Token，并默认请求 `music` scene。
+  - `configs/server.yaml`：默认指向 `configs/pipelines_v2.json`、`data/history.jsonl`、`data/feedback.jsonl`
+  - `configs/pipelines_v2.json`：v2 四阶段多场景流水线（`music`, `music_daily`, `music_radar`, `music_similar`）
+  - `configs/pipelines_audio_only.json`：单场景 v2 本地流水线
+  - `configs/pipelines_hybrid.json`：本地 v2 + Doubao LLM 混合流水线
+  - `configs/pipelines.json`：纯 LLM 原始兼容流水线
+  - `configs/demo_llm.yaml` / `configs/llm.yaml`：LLM 配置（无本地文件或不使用 `recall_llm` 时可安全跳过而不阻塞启动）
 
-## 架构概览
+## 架构概览（四阶段 v2 + 兼容旧节点）
 
-- `cmd/recommend/main.go` 是程序入口，负责串联配置加载、静态用户提供者、文件型历史记录存储、LLM 配置加载、节点注册、工作流引擎、异步任务管理器和 Gin 服务。
-- `cmd/recommend/setup.go` 是节点类型到具体实现的装配点。`recall_llm` 节点会根据 `configs/llm.yaml` 中的命名配置创建客户端，并读取 pipeline 节点里的 `count`、`variant`（召回视角）、`temperature`（采样温度）参数。
-- `internal/server/server.go` 提供 `/api/v1` 下的 HTTP API，核心接口是 `POST /recommend/:scene` 和 `GET /recommend/result/:task_id`。所有路由都走 Bearer Token 鉴权。`POST /recommend/:scene?async=true` 会走后台异步执行，并把结果存到内存任务管理器中。
-- `internal/workflow/engine.go` 负责读取 `configs/pipelines.json`，基于 registry 构建不同 scene 的流水线。推荐流程是配置驱动的，不是写死在 handler 里的。
-- `internal/workflow/` 是工作流框架实现，其中 `parallel` 是框架级组合节点，用来并发执行子节点。
-- `internal/nodes/` 放具体推荐节点实现，如 `recall_llm`、`filter_history`、`filter_favorites`、`rank_simple`、`rank_mix_favorites`。
-- `pkg/llm/openai.go` 提供 OpenAI 兼容协议的 HTTP 客户端，供 LLM 召回节点使用。
-- `internal/history/store.go` 是主要持久化状态；`internal/task/manager.go` 仅存内存，用于异步任务查询。
-
-## 当前推荐流水线
-
-当前启用的流水线定义在 `configs/pipelines.json` 的 `music` scene 中：
-
-1. 先进入一个 `parallel` 组，并发执行 4 个使用 `doubao` 配置的 `recall_llm` 节点。四路通过 `variant`（召回视角：经典 / 小众 / 新歌 / 情绪）和 `temperature`（0.4~1.0）做差异化。
-2. 各路召回结果在写入候选集（`workflow.Context.SetRecallResult`）时按 `ID`（空则 `Name`）去重；被多路同时命中的歌曲会累加分数作为共识信号。
-3. `filter_history` 过滤最近推荐过的结果（`lookback_days` 默认按配置，当前为 1 天）。
-4. `filter_favorites` 过滤请求里已经收藏的内容。
-5. `rank_simple` 按相关性分数降序（`order: desc`）排序并截断到 `limit`。
-
-> 说明：`rank_mix_favorites`（把少量收藏混回结果）已从 `music` 流程移除，以避免与 `filter_favorites` 自相矛盾；其节点实现仍保留并已修复（去重 + 随机插入、不再整体打乱排序），可按需在 pipeline 中重新启用。
-
-## 扩展方式
-
-- 新的工作流节点实现放在 `internal/nodes/`。
-- 新节点类型需要在 `cmd/recommend/setup.go` 中注册。
-- 调整推荐流程时，优先修改 `configs/pipelines.json` 中的节点编排，而不是直接改 HTTP 层逻辑。
-- 如果接入的是 OpenAI 兼容模型，通常只需要改 `configs/llm.yaml` 并在 pipeline 中引用；如果不兼容，则需要在 `pkg/llm/` 下新增客户端实现。
+1. **`internal/catalog/`**：全局按路径单例缓存共享 Gzip 曲库（40 字节无指针定长记录 + 连续字符串 arena + FNV-64 排序二分索引）与原生 **Int8 磁盘流式向量索引**（仅保留 scales 与 1-bit `HasRow` 位图在内存中，按需 `ReadAt` 流式检索，整机常驻内存 ~55–80 MiB），同时支持 `FP16` 兼容与余弦点积；默认权重路径 `models/v2/`（可通过 `./scripts/download_models.sh` 下载）。
+2. **`internal/feedback/` & `internal/history/`**：
+   - `feedback.FileStore` 持久化 `like` / `play_complete` / `skip` / `dislike` / `dislike_artist`（后置 `like` 可覆盖同曲 `dislike`）。
+   - `history.FileStore` 记录 `DateKey`，支持 `GetHistoryExcludingDate` 以保证 `music_daily` 同天幂等、跨日换新与 30 天留存清理。
+3. **`internal/profile/`**：将收藏、近期播放、持久化反馈与 14 天推荐历史统一解析进 `UserProfile`，构建加权球面 K-Means++ 音频/协同多兴趣中心，并施加不喜欢向量排斥与刷新/日推确定性种子。
+4. **`internal/nodes/`**：
+   - **Stage 1 (`profile_builder`)**：构建 `ctx.Profile` 与统计 telemetry。
+   - **Stage 2 (`recall_vector`, `recall_graph`, 可选 `recall_llm`)**：在并行多线程扫描阶段下推排除历史、屏蔽艺人、低热度/同人曲过滤，使用 Gumbel-Top-K 扰动防刷空，无种子冷启动时按语种均衡兜底。
+   - **Stage 3 (`rank_multifeature`)**：补全跨通道音频/CF 相似度、多路共识分、对数饱和热度、标签与语种贴合、负反馈排斥，并输出 `score_breakdown` 与中文推荐理由 `reason`。
+   - **Stage 4 (`rerank_mmr`)**：基于音频向量的滑动窗口 MMR 多样性重排、同艺人间隔窗口、全局艺人上限与均匀探索槽位插入。
+   - 兼容节点保留：`recall_audio`、`filter_history`、`filter_favorites`、`rank_simple`、`rank_mix_favorites`。
+5. **`internal/server/` & `internal/web/`**：提供 `/api/v1/recommend/:scene`、`?debug=true`、`?async=true`、`/api/v1/feedback`、`/api/v1/profile`、`/api/v1/scenes`、`/api/v1/catalog/search`、`DELETE /api/v1/history|feedback` 以及零依赖嵌入式 `/playground` 页面。

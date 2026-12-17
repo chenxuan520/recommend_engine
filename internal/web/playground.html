@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recommend Engine v2 · 多模态音乐推荐工作台</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #1a2333;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #5b8cff;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --explore: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, #162238 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 15, 23, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+      background: rgba(91, 140, 255, 0.16); color: #93b4ff; border: 1px solid rgba(91, 140, 255, 0.35);
+    }
+    .auth-bar { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+    input, select, textarea, button {
+      font-family: inherit; font-size: 13px; color: var(--text);
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 10px; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    button { cursor: pointer; font-weight: 600; transition: all .15s ease; }
+    button:hover { filter: brightness(1.12); }
+    button.primary { background: linear-gradient(135deg, #4f7cff, #6a5cff); border-color: transparent; }
+    button.secondary { background: var(--panel-2); }
+    button.danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    button.small { padding: 4px 8px; font-size: 12px; border-radius: 6px; }
+    main {
+      max-width: 1420px; margin: 0 auto; padding: 20px 24px 40px;
+      display: grid; grid-template-columns: 380px 1fr; gap: 20px;
+    }
+    @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+    .field { margin-bottom: 12px; }
+    .field label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    textarea { width: 100%; min-height: 155px; resize: vertical; line-height: 1.45; }
+    .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .search-results {
+      max-height: 180px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px;
+      margin-top: 6px; background: var(--bg); display: none;
+    }
+    .search-item {
+      padding: 7px 10px; display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(38, 50, 72, 0.5); font-size: 12px; cursor: pointer;
+    }
+    .search-item:hover { background: var(--panel-2); }
+    .controls-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .song-grid { display: flex; flex-direction: column; gap: 10px; }
+    .song-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+      display: grid; grid-template-columns: 38px 1fr auto; gap: 12px; align-items: start;
+    }
+    .song-card.exploration { border-color: rgba(168, 85, 247, 0.45); background: linear-gradient(90deg, rgba(168, 85, 247, 0.08), var(--panel) 30%); }
+    .rank-num {
+      width: 34px; height: 34px; border-radius: 9px; background: var(--panel-2);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #b6c6e3;
+    }
+    .song-title { font-weight: 700; font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .song-artist { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .pill {
+      font-size: 11px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--panel-2); color: #cbd5e1;
+    }
+    .pill.exp { background: rgba(168, 85, 247, 0.18); border-color: rgba(168, 85, 247, 0.45); color: #e9d5ff; }
+    .pill.main { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); color: #bbf7d0; }
+    .reason { font-size: 12px; color: #93c5fd; margin-top: 6px; }
+    .breakdown { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip { font-size: 11px; color: var(--muted); background: rgba(11, 15, 23, 0.65); padding: 2px 6px; border-radius: 5px; }
+    .actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+    .action-btns { display: flex; gap: 5px; }
+    .fb-summary { font-size: 12px; color: var(--muted); line-height: 1.5; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .toast {
+      position: fixed; bottom: 20px; right: 24px; background: #1e293b; border: 1px solid var(--accent);
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; display: none; z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Recommend Engine v2</span>
+      <span class="badge">343k 曲库 · Int8 多路召回 · 精排 · MMR · 反馈闭环</span>
+    </div>
+    <div class="auth-bar">
+      <label for="tokenInput">Token:</label>
+      <input id="tokenInput" type="text" value="" placeholder="输入 Bearer Token" style="width: 170px" />
+      <button class="secondary small" id="refreshProfileBtn">同步画像</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>1. 种子歌单与推荐控制</h2>
+
+      <div class="presets">
+        <button class="secondary small" data-preset="jay">周杰伦+林宥嘉经典</button>
+        <button class="secondary small" data-preset="indie">告五人+单依纯+万青</button>
+        <button class="secondary small" data-preset="folk">民谣+跨语种</button>
+        <button class="secondary small" data-preset="cold">空歌单(冷启动)</button>
+      </div>
+
+      <div class="field">
+        <label>
+          <span>导入 JSON / TXT 歌单文件（支持 collections.json）</span>
+        </label>
+        <input id="fileInput" type="file" accept=".json,.txt" style="width:100%" />
+      </div>
+
+      <div class="field">
+        <label>
+          <span>曲库搜索添加（343,890 首）</span>
+        </label>
+        <div style="display:flex;gap:6px">
+          <input id="searchInput" type="text" placeholder="搜歌名或歌手，如 周杰伦、说谎..." style="flex:1" />
+          <button class="secondary small" id="searchBtn">搜索</button>
+        </div>
+        <div id="searchResults" class="search-results"></div>
+      </div>
+
+      <div class="field">
+        <label>
+          <span>收藏种子列表（每行一首：`歌名 - 歌手` 或歌名）</span>
+          <span id="seedCount">0 首</span>
+        </label>
+        <textarea id="favoritesInput"></textarea>
+      </div>
+
+      <div class="field">
+        <label><span>推荐场景 (Scene)</span></label>
+        <select id="sceneSelect" style="width:100%"></select>
+      </div>
+
+      <div class="controls-row">
+        <div class="field">
+          <label><span>返回首数</span><span id="countVal">30</span></label>
+          <input id="countRange" type="range" min="10" max="50" step="5" value="30" style="width:100%" />
+        </div>
+        <div class="field">
+          <label><span>探索比例</span><span id="exploreVal">0.15</span></label>
+          <input id="exploreRange" type="range" min="0" max="0.5" step="0.05" value="0.15" style="width:100%" />
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="field">
+          <label><span>大众热门权重</span><span id="popVal">0.0</span></label>
+          <input id="popRange" type="range" min="-0.8" max="0.8" step="0.1" value="0.0" style="width:100%" />
+        </div>
+        <div class="field">
+          <label><span>日推日期覆盖 (可选)</span></label>
+          <input id="dateInput" type="text" placeholder="YYYY-MM-DD" style="width:100%" />
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="primary" id="runBtn" style="flex:1">获取推荐 / 换一批</button>
+        <button class="secondary" id="clearHistBtn">清空推荐历史</button>
+        <button class="danger" id="clearFbBtn">重置反馈</button>
+      </div>
+
+      <div class="fb-summary" id="fbSummary">等待同步用户画像...</div>
+    </section>
+
+    <section>
+      <div class="telemetry">
+        <div class="stat-box"><div class="stat-label">场景 / 模式</div><div class="stat-val" id="statMode">-</div></div>
+        <div class="stat-box"><div class="stat-label">命中种子</div><div class="stat-val" id="statSeeds">-</div></div>
+        <div class="stat-box"><div class="stat-label">端到端延迟</div><div class="stat-val" id="statLatency">-</div></div>
+        <div class="stat-box"><div class="stat-label">历史过滤 / 探索位</div><div class="stat-val" id="statExcl">-</div></div>
+      </div>
+      <div class="song-grid" id="songGrid">
+        <div class="card" style="color:var(--muted);text-align:center;padding:40px">
+          选择预设或导入你的歌单 JSON，然后点击「获取推荐 / 换一批」。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRESETS = {
+      jay: ["七里香 - 周杰伦", "晴天 - 周杰伦", "说好的幸福呢 - 周杰伦", "夜曲 - 周杰伦", "说谎 - 林宥嘉"],
+      indie: ["披星戴月的想你 - 告五人", "永不失联的爱 - 单依纯", "杀死那个石家庄人 - 万能青年旅店", "山海 - 草东没有派对"],
+      folk: ["写给黄淮 - 邵帅", "可能否 - 木小雅", "鼓楼 - 赵雷", "Cornfield Chase - Hans Zimmer", "Closer - The Chainsmokers"],
+      cold: []
+    };
+
+    const SCENE_EXPLORE_DEFAULTS = {
+      music: 0.15,
+      music_daily: 0.15,
+      music_radar: 0.30,
+      music_similar: 0.0
+    };
+    const TOKEN_STORAGE_KEY = "recommend_engine_token";
+    let exploreDirty = false;
+    let popDirty = false;
+
+    const $ = (id) => document.getElementById(id);
+    const showToast = (msg) => {
+      const t = $("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.style.display = "none"; }, 2600);
+    };
+
+    const getToken = () => $("tokenInput").value.trim();
+    const saveToken = () => {
+      try { localStorage.setItem(TOKEN_STORAGE_KEY, getToken()); } catch (_) {}
+    };
+    const parseFavorites = () => $("favoritesInput").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const updateSeedCount = () => { $("seedCount").textContent = parseFavorites().length + " 首"; };
+
+    function syncSceneDefaults() {
+      const scene = $("sceneSelect").value || "music";
+      const defExp = Object.prototype.hasOwnProperty.call(SCENE_EXPLORE_DEFAULTS, scene) ? SCENE_EXPLORE_DEFAULTS[scene] : 0.15;
+      $("exploreRange").value = String(defExp);
+      $("exploreVal").textContent = String(defExp);
+      $("popRange").value = "0.0";
+      $("popVal").textContent = "0.0";
+      exploreDirty = false;
+      popDirty = false;
+    }
+
+    async function api(path, opts = {}) {
+      const tok = getToken();
+      if (!tok) throw new Error("请先输入 Bearer Token");
+      const headers = Object.assign({ "Authorization": "Bearer " + tok }, opts.headers || {});
+      const res = await fetch(path, Object.assign({}, opts, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+      return data;
+    }
+
+    async function loadScenesAndProfile() {
+      saveToken();
+      if (!getToken()) {
+        $("fbSummary").textContent = "请输入 Bearer Token 后点击「同步画像」";
+        return;
+      }
+      try {
+        const scenesData = await api("/api/v1/scenes");
+        const sel = $("sceneSelect");
+        const prevScene = sel.value;
+        sel.innerHTML = "";
+        const entries = Object.entries(scenesData.scenes || {}).sort((a, b) => a[0].localeCompare(b[0]));
+        for (const [key, desc] of entries) {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = key + " — " + (desc || "");
+          if (key === (prevScene || "music")) opt.selected = true;
+          sel.appendChild(opt);
+        }
+        syncSceneDefaults();
+      } catch (e) {
+        showToast("加载场景失败: " + e.message);
+      }
+      await loadProfile();
+    }
+
+    async function loadProfile() {
+      try {
+        const scene = $("sceneSelect").value || "music";
+        const prof = await api("/api/v1/profile?scene=" + encodeURIComponent(scene));
+        const fb = prof.feedback || {};
+        $("fbSummary").textContent =
+          `用户: ${prof.name} (${prof.user_id}) | 已记录近期曝光: ${prof.recent_history_len || 0} 首 | ` +
+          `喜欢: ${(fb.liked_songs || []).length} · 完播: ${(fb.recent_plays || []).length} · ` +
+          `不喜欢: ${(fb.disliked_songs || []).length} · 屏蔽歌手: ${(fb.disliked_artists || []).length}`;
+      } catch (e) {
+        $("fbSummary").textContent = "鉴权失败或未同步: " + e.message;
+      }
+    }
+
+    async function sendFeedback(songName, artist, action) {
+      try {
+        await api("/api/v1/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ song_name: songName, artist: artist, action: action })
+        });
+        showToast(`已记录反馈 [${action}]: ${songName || artist}`);
+        await loadProfile();
+      } catch (e) {
+        showToast("反馈失败: " + e.message);
+      }
+    }
+
+    function renderResults(data) {
+      const dbg = data.debug || {};
+      const extra = dbg.extra || {};
+      const timings = dbg.timings_ms || {};
+      $("statMode").textContent = `${data.scene} (${extra.mode || "-"})`;
+      $("statSeeds").textContent = extra.matched_seeds !== undefined ? `${extra.matched_seeds} / ${extra.total_input_seeds}` : "-";
+      $("statLatency").textContent = `${data.latency_ms ?? "-"} ms`;
+      $("statExcl").textContent = `${extra.history_excluded || 0} 排除 / ${extra.explore_slots_filled || 0} 探索`;
+
+      const grid = $("songGrid");
+      grid.innerHTML = "";
+      const items = data.items || [];
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="card" style="color:var(--muted);text-align:center">无推荐结果</div>`;
+        return;
+      }
+
+      items.forEach((it, idx) => {
+        const md = it.meta_data || {};
+        const isExp = md.slot_type === "exploration";
+        const card = document.createElement("div");
+        card.className = "song-card" + (isExp ? " exploration" : "");
+
+        const rank = document.createElement("div");
+        rank.className = "rank-num";
+        rank.textContent = String(idx + 1);
+
+        const body = document.createElement("div");
+        const titleRow = document.createElement("div");
+        titleRow.className = "song-title";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = it.name;
+        titleRow.appendChild(nameSpan);
+
+        const slotPill = document.createElement("span");
+        slotPill.className = "pill " + (isExp ? "exp" : "main");
+        slotPill.textContent = isExp ? "探索雷达" : "主推精选";
+        titleRow.appendChild(slotPill);
+
+        if (md.language) {
+          const lp = document.createElement("span");
+          lp.className = "pill";
+          lp.textContent = md.language;
+          titleRow.appendChild(lp);
+        }
+        if (md.n_playlists !== undefined) {
+          const pp = document.createElement("span");
+          pp.className = "pill";
+          pp.textContent = "热度 p=" + md.n_playlists;
+          titleRow.appendChild(pp);
+        }
+        (md.top_tags || []).slice(0, 3).forEach(tg => {
+          const tp = document.createElement("span");
+          tp.className = "pill";
+          tp.textContent = tg;
+          titleRow.appendChild(tp);
+        });
+
+        const artistDiv = document.createElement("div");
+        artistDiv.className = "song-artist";
+        artistDiv.textContent = (md.artist || "未知艺人") + ` · 主来源: ${it.source}`;
+
+        const reasonDiv = document.createElement("div");
+        reasonDiv.className = "reason";
+        reasonDiv.textContent = md.reason || "多模态综合匹配";
+
+        const bd = md.score_breakdown || {};
+        const bdDiv = document.createElement("div");
+        bdDiv.className = "breakdown";
+        [["总分", it.score?.toFixed(1)], ["音频", bd.audio], ["歌单", bd.cf], ["共识", bd.consensus], ["热度", bd.popularity], ["标签", bd.tag], ["语种", bd.lang]]
+          .filter(([, v]) => v !== undefined)
+          .forEach(([label, val]) => {
+            const chip = document.createElement("span");
+            chip.className = "chip";
+            chip.textContent = `${label}: ${val}`;
+            bdDiv.appendChild(chip);
+          });
+
+        body.append(titleRow, artistDiv, reasonDiv, bdDiv);
+
+        const acts = document.createElement("div");
+        acts.className = "actions";
+        const btns = document.createElement("div");
+        btns.className = "action-btns";
+
+        const likeBtn = document.createElement("button");
+        likeBtn.className = "secondary small";
+        likeBtn.textContent = "喜欢";
+        likeBtn.onclick = () => sendFeedback(it.name, md.artist || "", "like");
+
+        const disBtn = document.createElement("button");
+        disBtn.className = "secondary small";
+        disBtn.textContent = "不喜欢";
+        disBtn.onclick = () => { sendFeedback(it.name, md.artist || "", "dislike"); card.style.opacity = "0.45"; };
+
+        const hasArtist = Boolean(md.artist && md.artist !== "未知艺人");
+        if (hasArtist) {
+          const blkBtn = document.createElement("button");
+          blkBtn.className = "danger small";
+          blkBtn.textContent = "屏蔽歌手";
+          blkBtn.onclick = () => sendFeedback(it.name, md.artist, "dislike_artist");
+          btns.append(likeBtn, disBtn, blkBtn);
+        } else {
+          btns.append(likeBtn, disBtn);
+        }
+        acts.appendChild(btns);
+        card.append(rank, body, acts);
+        grid.appendChild(card);
+      });
+
+      const stageText = Object.entries(timings).map(([k, v]) => `${k}:${v}ms`).join(" | ");
+      if (stageText) {
+        const foot = document.createElement("div");
+        foot.style.cssText = "font-size:11px;color:var(--muted);padding:4px 6px";
+        foot.textContent = "阶段耗时: " + stageText;
+        grid.appendChild(foot);
+      }
+    }
+
+    async function runRecommend() {
+      const scene = $("sceneSelect").value || "music";
+      const payload = {
+        favorites: parseFavorites(),
+        count: Number($("countRange").value),
+      };
+      if (exploreDirty) payload.explore_ratio = Number($("exploreRange").value);
+      if (popDirty) payload.popularity_bias = Number($("popRange").value);
+      const dt = $("dateInput").value.trim();
+      if (dt) payload.date = dt;
+
+      $("runBtn").disabled = true;
+      $("runBtn").textContent = "计算中...";
+      try {
+        const data = await api(`/api/v1/recommend/${encodeURIComponent(scene)}?debug=true`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        renderResults(data);
+        await loadProfile();
+      } catch (e) {
+        showToast("推荐失败: " + e.message);
+      } finally {
+        $("runBtn").disabled = false;
+        $("runBtn").textContent = "获取推荐 / 换一批";
+      }
+    }
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const arr = PRESETS[btn.dataset.preset] || [];
+        $("favoritesInput").value = arr.join("\n");
+        updateSeedCount();
+      });
+    });
+
+    $("tokenInput").addEventListener("input", saveToken);
+    $("favoritesInput").addEventListener("input", updateSeedCount);
+    $("countRange").oninput = () => $("countVal").textContent = $("countRange").value;
+    $("exploreRange").oninput = () => { exploreDirty = true; $("exploreVal").textContent = $("exploreRange").value; };
+    $("popRange").oninput = () => { popDirty = true; $("popVal").textContent = $("popRange").value; };
+    $("runBtn").onclick = runRecommend;
+    $("refreshProfileBtn").onclick = loadScenesAndProfile;
+    $("sceneSelect").onchange = () => { syncSceneDefaults(); loadProfile(); };
+
+    $("clearHistBtn").onclick = async () => {
+      try {
+        const scene = $("sceneSelect").value || "music";
+        await api("/api/v1/history?scene=" + encodeURIComponent(scene), { method: "DELETE" });
+        showToast("已清空该场景推荐历史");
+        await loadProfile();
+      } catch (e) { showToast(e.message); }
+    };
+
+    $("clearFbBtn").onclick = async () => {
+      try {
+        await api("/api/v1/feedback", { method: "DELETE" });
+        showToast("已清空全部反馈记录");
+        await loadProfile();
+      } catch (e) { showToast(e.message); }
+    };
+
+    $("fileInput").onchange = async (ev) => {
+      const f = ev.target.files[0];
+      if (!f) return;
+      const text = await f.text();
+      try {
+        const parsed = JSON.parse(text);
+        const list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.favorites) ? parsed.favorites : null);
+        if (list) {
+          const lines = list.map(x => {
+            if (typeof x === "string") return x;
+            const n = (x.name || "").trim();
+            const a = (x.artist || "").trim();
+            return a ? `${n} - ${a}` : n;
+          }).filter(Boolean);
+          $("favoritesInput").value = lines.join("\n");
+          updateSeedCount();
+          showToast(`已导入 ${lines.length} 首歌曲`);
+          return;
+        }
+      } catch (_) {}
+      $("favoritesInput").value = text;
+      updateSeedCount();
+    };
+
+    $("searchBtn").onclick = async () => {
+      const q = $("searchInput").value.trim();
+      const box = $("searchResults");
+      if (!q) { box.style.display = "none"; return; }
+      try {
+        const res = await api(`/api/v1/catalog/search?q=${encodeURIComponent(q)}&limit=10`);
+        box.innerHTML = "";
+        (res.items || []).forEach(it => {
+          const row = document.createElement("div");
+          row.className = "search-item";
+          const left = document.createElement("span");
+          left.textContent = `${it.name} - ${it.artist} [${it.language}, p=${it.n_playlists}]`;
+          const right = document.createElement("span");
+          right.textContent = "+ 添加";
+          right.style.color = "#93c5fd";
+          row.append(left, right);
+          row.onclick = () => {
+            const cur = $("favoritesInput").value.trim();
+            const entry = `${it.name} - ${it.artist}`;
+            $("favoritesInput").value = cur ? cur + "\n" + entry : entry;
+            updateSeedCount();
+            showToast("已添加: " + entry);
+          };
+          box.appendChild(row);
+        });
+        box.style.display = (res.items || []).length ? "block" : "none";
+      } catch (e) { showToast("搜索失败: " + e.message); }
+    };
+
+    try {
+      const savedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+      if (savedToken) $("tokenInput").value = savedToken;
+    } catch (_) {}
+    $("favoritesInput").value = PRESETS.jay.join("\n");
+    updateSeedCount();
+    loadScenesAndProfile();
+  </script>
+</body>
+</html>

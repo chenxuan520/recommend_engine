@@ -1,217 +1,121 @@
 # 接口文档 (API Documentation)
 
-本系统提供基于 HTTP 的推荐服务。所有的 API 请求都需要通过 Bearer Token 进行鉴权。
+本系统提供基于 HTTP 的四阶段多模态推荐与实时反馈服务。所有 `/api/v1/*` 接口均使用 Bearer Token 鉴权（Token 定义在 `configs/users.yaml`）；`/healthz` 与 `/playground` 为公开访问端点。
 
 ## 基础信息
 
 - **Base URL**: `http://localhost:8080/api/v1`
-- **Content-Type**: `application/json`
-
-## 鉴权 (Authentication)
-
-系统使用 **Bearer Token** 机制。Token 定义在 `configs/users.yaml` 文件的 `token` 字段中。
-
-**Header:**
-```http
-Authorization: Bearer <your_token>
-```
-
-示例: `Authorization: Bearer sk-token-alice`
+- **Web 调试台**: `http://localhost:8080/playground`
+- **健康检查**: `GET http://localhost:8080/healthz`
+- **Authorization Header**: `Authorization: Bearer sk-token-alice`
 
 ---
 
-## 推荐接口 (Recommendation)
+## 1. 场景列表 `GET /api/v1/scenes`
 
-获取个性化的推荐结果。
+返回当前激活配置中可用的所有推荐场景标识与说明。默认 `configs/pipelines_v2.json` 包含：
+- `music`: 默认刷新流（每次请求换一批，14 天防重）。
+- `music_daily`: 网易云风每日推荐（当天幂等固定，次日零点换新，14 天跨日防重）。
+- `music_radar`: 私人探索雷达（30% 高潜宝藏单曲探索位）。
+- `music_similar`: 相似歌曲电台（弱化热门偏向，强化声学与共现贴合）。
 
-**Endpoint:**
-`POST /recommend/:scene`
+---
 
-### 路径参数 (Path Parameters)
+## 2. 推荐接口 `POST /api/v1/recommend/:scene`
 
-| 参数名 | 类型 | 必选 | 描述 |
-| :--- | :--- | :--- | :--- |
-| `scene` | string | 是 | 推荐场景标识（如 `music`, `movie`），对应 `pipelines.json` 中的配置键。 |
+### Query 参数
 
-### 查询参数 (Query Parameters)
+| 参数 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `async` | boolean | 为 `true` 时走异步任务，立即返回 `202 Accepted` 与 `task_id`。 |
+| `debug` | boolean | 为 `true` 时响应中附加 `debug` 对象（包含各阶段耗时 `timings_ms`、命中种子数、过滤数与执行轨迹）。 |
 
-| 参数名 | 类型 | 必选 | 描述 |
-| :--- | :--- | :--- | :--- |
-| `async`| boolean | 否 | 设置为 `true` 时，启用异步模式。服务器将立即返回一个任务ID，并开始在后台处理推荐请求。如果省略或为 `false`，则为同步模式。|
+### Request Body（所有字段均可选）
 
-### 请求体 (Request Body)
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `favorites` | `[]string` | 用户收藏歌曲（推荐 `"歌名 - 歌手"`，也支持纯歌名、`《歌名》` 等格式）。留空按冷启动处理。 |
+| `recent_plays` | `[]string` | 近期收听/单曲循环曲目，画像构筑时赋予 **1.8x** 高权重。 |
+| `dislikes` | `[]string` | 请求级不想听歌曲列表（排除并触发音频向量排斥）。 |
+| `dislike_artists` | `[]string` | 请求级屏蔽艺人列表。 |
+| `mode` | string | 可选覆盖：`refresh` / `daily` / `deterministic`。 |
+| `count` | int | 可选返回首数覆盖（`1..100`）。 |
+| `explore_ratio` | float64 | 可选探索槽位比例（`0.0..0.5`）。 |
+| `popularity_bias` | float64 | 热度偏好调节（`-1.0` 偏小众掘新 到 `+1.0` 偏高口碑大热门）。 |
+| `language_filter` | `[]string` | 可选语种白名单（如 `["zh"]` 或 `["zh", "en"]`）。 |
+| `seed` | string | `mode="deterministic"` 时的确定性种子字符串。 |
+| `date` | string | 可选 `YYYY-MM-DD`，用于测试 `music_daily` 跨日轮换行为。 |
+| `skip_history_save` | bool | 为 `true` 时不把本次返回结果写入曝光历史。 |
 
-| 参数名 | 类型 | 必选 | 描述 |
-| :--- | :--- | :--- | :--- |
-| `favorites` | []string | 否 | 用户的收藏列表，作为推荐的种子数据。省略、传空数组或空 body 时按冷启动处理，返回热门兜底推荐。 |
+### 同步响应示例
 
-### 请求示例
-
-#### 同步请求 (Synchronous Request)
-
-```bash
-curl -X POST -H "Authorization: Bearer sk-token-alice" \
-     -H "Content-Type: application/json" \
-     -d '{
-           "favorites": ["Bohemian Rhapsody", "Hotel California"]
-         }' \
-     "http://localhost:8080/api/v1/recommend/music"
-```
-
-#### 异步请求 (Asynchronous Request)
-
-```bash
-curl -X POST -H "Authorization: Bearer sk-token-alice" \
-     -H "Content-Type: application/json" \
-     -d '{
-           "favorites": ["写给黄淮", "可能否", "童话镇"]
-         }' \
-     "http://localhost:8080/api/v1/recommend/music?async=true"
-```
-
-### 响应结构 (Response)
-
-#### 同步响应 (Synchronous Response)
-请求成功后，立即返回推荐结果。`items` 已全局去重，并按相关性分数 `score` 降序排列（被多路召回同时命中的歌曲分数更高、排序更靠前）。
 ```json
 {
   "scene": "music",
+  "latency_ms": 124,
   "items": [
     {
-      "id": "歌曲名称",
-      "name": "歌曲名称",
-      "score": 78,
-      "source": "召回源名称 (e.g., doubao_recall_classic)",
-      "meta_data": null
-    },
-    ...
+      "id": "水星记",
+      "name": "水星记",
+      "score": 99.7,
+      "source": "audio_recall_balanced",
+      "meta_data": {
+        "song_id": 123456,
+        "artist": "郭顶",
+        "language": "zh",
+        "n_playlists": 105,
+        "top_tags": ["华语", "流行", "伤感"],
+        "audio_sim": 0.912,
+        "cf_sim": 0.884,
+        "best_seed": "在你的身边",
+        "slot_type": "main",
+        "reason": "与你收藏的《在你的身边》高度契合 · 多路共识推荐",
+        "score_breakdown": {
+          "audio": 32.8,
+          "cf": 24.8,
+          "consensus": 14.0,
+          "popularity": 11.7,
+          "tag": 4.2,
+          "lang": 5.8,
+          "dislike_penalty": 0,
+          "freshness": 1.9
+        }
+      }
+    }
   ]
 }
 ```
 
-#### 异步响应 (Asynchronous Response)
-请求成功后，立即返回 `202 Accepted` 和一个任务 ID。
-```json
-{
-  "task_id": "9b8a3e1f-6a7c-4b5d-9f3a-3e1d9c2b8a7d"
-}
-```
-后续需要通过 [获取异步任务结果](#获取异步任务结果-get-task-result) 接口查询最终结果。
-
-
-### 错误响应
-
-**400 Bad Request**
-```json
-{
-  "error": "invalid request body: ..."
-}
-```
-
-**401 Unauthorized**
-```json
-{
-  "error": "invalid token"
-}
-```
-
-**404 Not Found**
-```json
-{
-  "error": "scene 'xxx' not supported"
-}
-```
-
-**500 Internal Server Error**
-```json
-{
-  "error": "recommendation failed: <detail>"
-}
-```
+### 异步查询 `GET /api/v1/recommend/result/:task_id`
+保持返回 `pending` / `processing` / `completed` / `failed` 状态格式兼容。
 
 ---
 
-## 获取异步任务结果 (Get Task Result)
+## 3. 实时反馈与画像管理接口
 
-根据任务 ID 查询异步推荐任务的状态和结果。
-
-**Endpoint:**
-`GET /recommend/result/:task_id`
-
-### 路径参数 (Path Parameters)
-
-| 参数名 | 类型 | 必选 | 描述 |
-| :--- | :--- | :--- | :--- |
-| `task_id` | string | 是 | 异步请求返回的任务 ID。 |
-
-### 请求示例
-
-```bash
-curl -X GET -H "Authorization: Bearer sk-token-alice" \
-     "http://localhost:8080/api/v1/recommend/result/9b8a3e1f-6a7c-4b5d-9f3a-3e1d9c2b8a7d"
-```
-
-### 响应结构 (Response)
-
-响应结构根据任务的当前状态而变化。
-
-**状态: `pending` 或 `processing`**
-任务正在等待处理或正在处理中。
+### 3.1 提交反馈 `POST /api/v1/feedback`
 ```json
 {
-  "status": "processing"
+  "song_name": "水星记",
+  "artist": "郭顶",
+  "action": "dislike"
 }
 ```
+支持动作 `action`：
+- `like`: 收藏/红心（立即作为 1.6x 正向种子，并覆盖同一首歌此前的 `dislike`/`skip`）
+- `play_complete`: 完整听完（1.5x 正向权重）
+- `skip`: 跳过（加入近期排除）
+- `dislike`: 不喜欢（永久排除并参与音频聚类向量排斥）
+- `dislike_artist`: 屏蔽该歌手（全召回与精排阶段全局屏蔽）
 
-**状态: `completed`**
-任务成功完成，`data` 字段包含完整的推荐结果。
-```json
-{
-  "status": "completed",
-  "data": {
-    "scene": "music",
-    "items": [
-      {
-        "id": "歌曲A",
-        "name": "歌曲A",
-        "score": 78,
-        "source": "doubao_recall_classic",
-        "meta_data": null
-      }
-    ]
-  }
-}
-```
+### 3.2 查看用户画像摘要 `GET /api/v1/profile?scene=music`
+返回持久化 `feedback` 统计与对应场景 `recent_history_len`。
 
-**状态: `failed`**
-任务处理失败，`error` 字段包含失败原因。
-```json
-{
-  "status": "failed",
-  "error": "recommendation failed: some internal error"
-}
-```
-
-### 错误响应
-
-**404 Not Found**
-如果 `task_id` 不存在。
-```json
-{
-  "error": "task not found"
-}
-```
+### 3.3 清空历史 / 反馈
+- `DELETE /api/v1/history?scene=music`（省略 `scene` 则清空该用户全部场景历史）
+- `DELETE /api/v1/feedback`
 
 ---
 
-## 配置说明
-
-### 1. 用户配置 (`configs/users.yaml`)
-管理用户信息和 Token。**注意：收藏列表现在通过 API 请求传递，不再配置于此。**
-
-```yaml
-users:
-  - id: "user_001"
-    token: "sk-token-alice"
-    name: "Alice"
-```
+## 4. 曲库搜索 `GET /api/v1/catalog/search?q=周杰伦&limit=10`
+按热度与匹配度检索当前 34 万净曲库中的歌曲与艺人，用于前端或测试工具选取种子歌曲。

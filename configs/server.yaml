@@ -4,6 +4,7 @@ server:
 
 paths:
   users: "configs/users.yaml"
-  pipelines: "configs/pipelines.json"
+  pipelines: "configs/pipelines_v2.json"
   llm: "configs/llm.yaml"
   history: "data/history.jsonl"
+  feedback: "data/feedback.jsonl"
