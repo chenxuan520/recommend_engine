@@ -24,6 +24,21 @@
 - **`music_daily`（网易云风日推，Daily 模式）**：以 `SHA256(user + scene + date)` 为种子并忽略当天自身写入的日期记录——**同一天多次请求 100% 稳定一致，跨天自动换新，且 14 天内跨日不重复**。
 - **`music_radar` / `music_similar`**：分别侧重 30% 探索宝藏单曲与弱化热度的近邻相似电台。
 
+## 文档与训练方法论
+
+* 📐 **[模型训练、量化格式与架构详解](docs/model_training_and_architecture.md)**：五源华语曲库合并（34.4 万首 / 23 万华语）、`MusicUnifiedRecNetV2` 多模态对比学习、严格防泄露评测数据、`MAUD01` Int8 量化规范与 `pread` 低内存（53–81 MiB）改造。
+* 🏋️ **[训练与新歌编码脚本](training/README.md)**：`colab/` 完整训练与导出流水线及 `tools/encode_new_song.py` 离线编码工具。
+* 🔌 **[HTTP API 文档](docs/api.md)** & 🛠️ **[开发扩展指南](docs/development.md)**。
+
+### v1 vs v2 关键升级对比
+
+| 维度 | v1 (`S16k` 单源) | v2 (`5 源融合`) |
+|---|---|---|
+| 净候选曲库 / 纯净华语数 | `162,728` / `38,057` | **`343,890` / `230,589`（6.06× 华语）** |
+| S16k 常规歌单 `z_fused Recall@20` | `3.01%` | **`8.74%`**（混合 `Route 1+2` `8.95%`） |
+| 外部华语歌单 `sp2025_zh Recall@20` | - | **`20.35%`**（`HitRate@20 = 61.11%`） |
+| 服务端常驻内存（全库加载后） | 全堆加载 ~`1.59 GiB`（v2 未压缩前） | **压缩至 ~`53–81 MiB` RSS（~10–14× 下降）** |
+
 ## 快速开始
 
 ### 1. 下载 v2 权重与曲库产物
@@ -83,3 +98,5 @@ curl -X POST -H "Authorization: Bearer sk-token-alice" \
 *   `internal/nodes/`: 四阶段核心节点（`profile_builder`, `recall_vector`, `recall_graph`, `rank_multifeature`, `rerank_mmr`）及兼容节点（`recall_audio`, `recall_llm`, `filter_history`, `filter_favorites`, `rank_simple`）。
 *   `internal/workflow/`: 并发安全 Pipeline 引擎与耗时/共识上下文。
 *   `internal/server/` & `internal/web/`: Gin HTTP API 与嵌入式 `/playground` 页面。
+*   `training/`: Colab 模型训练、严格防泄露评测、Int8 量化导出流水线（`colab/`）及新歌零样本编码工具（`tools/`）。
+*   `docs/` & `scripts/`: API 文档、开发扩展指南、训练架构解析、离线评测基准报告（`docs/benchmarks/`）与 v2 权重一键拉取脚本（`scripts/download_models.sh`）。

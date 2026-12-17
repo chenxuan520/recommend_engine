@@ -1,0 +1,1387 @@
+{
+  "checkpoint": {
+    "epoch": 18,
+    "val_composite": 0.09602463791954366
+  },
+  "catalog_summary": {
+    "total_songs": 350305,
+    "clean_candidates": 343890,
+    "clean_zh": 230589,
+    "source_counts": {
+      "s16k": 162733,
+      "spotify_huge": 90000,
+      "lin3046": 88804,
+      "mpd_deezer": 2353
+    },
+    "star_coverage": {
+      "周杰伦": 257,
+      "陈奕迅": 582,
+      "林俊杰": 291,
+      "邓紫棋": 278,
+      "薛之谦": 156,
+      "毛不易": 152,
+      "五月天": 291,
+      "孙燕姿": 176,
+      "陶喆": 159,
+      "王菲": 425,
+      "张学友": 642,
+      "张国荣": 440,
+      "许嵩": 157,
+      "汪苏泷": 257,
+      "李荣浩": 109,
+      "告五人": 78,
+      "周深": 423,
+      "华晨宇": 74,
+      "方大同": 211,
+      "蔡依林": 265,
+      "赵雷": 61,
+      "朴树": 56,
+      "伍佰": 254,
+      "梁静茹": 214,
+      "莫文蔚": 273,
+      "张惠妹": 248,
+      "林宥嘉": 165,
+      "单依纯": 115,
+      "张杰": 267,
+      "王力宏": 226,
+      "房东的猫": 117,
+      "陈粒": 121,
+      "万能青年旅店": 18,
+      "草东没有派对": 27,
+      "凤凰传奇": 63,
+      "刀郎": 140
+    }
+  },
+  "benchmark1_s16k_warm_162k_pool": {
+    "route1_cf_svd256": {
+      "recall@20": 0.05692574315441591,
+      "recall@50": 0.07951685263345416,
+      "ndcg@20": 0.05200543224922601,
+      "hitrate@20": 0.2053019145802651,
+      "mrr@50": 0.09205057522384073,
+      "n_cases": 3395
+    },
+    "raw_bge_text": {
+      "recall@20": 0.07075806088211857,
+      "recall@50": 0.094362458830437,
+      "ndcg@20": 0.06564648054939136,
+      "hitrate@20": 0.21767304860088366,
+      "mrr@50": 0.11294629643581852,
+      "n_cases": 3395
+    },
+    "trained_audio_only_z_audio": {
+      "recall@20": 0.02273968390147942,
+      "recall@50": 0.04696795380550231,
+      "ndcg@20": 0.01729111843698392,
+      "hitrate@20": 0.11929307805596466,
+      "mrr@50": 0.03476212731195232,
+      "n_cases": 3395
+    },
+    "trained_content_only_z_content": {
+      "recall@20": 0.09358561787793747,
+      "recall@50": 0.1353465674834757,
+      "ndcg@20": 0.08368837049702268,
+      "hitrate@20": 0.27864506627393226,
+      "mrr@50": 0.13786444687336372,
+      "n_cases": 3395
+    },
+    "trained_multimodal_z_fused": {
+      "recall@20": 0.08735187890539564,
+      "recall@50": 0.13043002253252894,
+      "ndcg@20": 0.07658350189229517,
+      "hitrate@20": 0.2845360824742268,
+      "mrr@50": 0.13032465131984491,
+      "n_cases": 3395
+    }
+  },
+  "benchmark2_s16k_cold_162k_pool": {
+    "route1_cf_svd256": {
+      "recall@20": 0.0,
+      "recall@50": 0.0,
+      "ndcg@20": 0.0,
+      "hitrate@20": 0.0,
+      "mrr@50": 0.0,
+      "n_cases": 1861
+    },
+    "raw_bge_text": {
+      "recall@20": 0.006376500089557585,
+      "recall@50": 0.010227476267239834,
+      "ndcg@20": 0.0029568986316967096,
+      "hitrate@20": 0.010209564750134336,
+      "mrr@50": 0.002599484320877161,
+      "n_cases": 1861
+    },
+    "trained_audio_only_z_audio": {
+      "recall@20": 0.021287838079885362,
+      "recall@50": 0.04059645351961311,
+      "ndcg@20": 0.008449177596206803,
+      "hitrate@20": 0.030091348737238045,
+      "mrr@50": 0.006670208125132754,
+      "n_cases": 1861
+    },
+    "trained_content_only_z_content": {
+      "recall@20": 0.018933752974591236,
+      "recall@50": 0.03873237634656227,
+      "ndcg@20": 0.008109948935454822,
+      "hitrate@20": 0.027941966684578184,
+      "mrr@50": 0.006867751176460489,
+      "n_cases": 1861
+    },
+    "trained_multimodal_z_fused": {
+      "recall@20": 0.02286533097924823,
+      "recall@50": 0.05778895115273406,
+      "ndcg@20": 0.009636298894151234,
+      "hitrate@20": 0.03492745835572273,
+      "mrr@50": 0.00853193106339548,
+      "n_cases": 1861
+    }
+  },
+  "benchmark2_s16k_cold_only_pool": {
+    "route1_cf_svd256": {
+      "recall@20": 0.0017911517105498834,
+      "recall@50": 0.003940533763209744,
+      "ndcg@20": 0.0005065825219601487,
+      "hitrate@20": 0.0021493820526598604,
+      "mrr@50": 0.0002670017903763202,
+      "n_cases": 1861
+    },
+    "raw_bge_text": {
+      "recall@20": 0.04978634118881297,
+      "recall@50": 0.07816714004247588,
+      "ndcg@20": 0.02985240097731977,
+      "hitrate@20": 0.0677055346587856,
+      "mrr@50": 0.030470929093115367,
+      "n_cases": 1861
+    },
+    "trained_audio_only_z_audio": {
+      "recall@20": 0.15026931245362193,
+      "recall@50": 0.253984672858934,
+      "ndcg@20": 0.07032060018749137,
+      "hitrate@20": 0.2058033315421816,
+      "mrr@50": 0.0607674436723834,
+      "n_cases": 1861
+    },
+    "trained_content_only_z_content": {
+      "recall@20": 0.1348737238044062,
+      "recall@50": 0.20833397303037282,
+      "ndcg@20": 0.07498746923056222,
+      "hitrate@20": 0.17624932831810855,
+      "mrr@50": 0.06920120230560703,
+      "n_cases": 1861
+    },
+    "trained_multimodal_z_fused": {
+      "recall@20": 0.16744197947851897,
+      "recall@50": 0.2677528722397073,
+      "ndcg@20": 0.0819884387922601,
+      "hitrate@20": 0.2229983879634605,
+      "mrr@50": 0.07123753791638142,
+      "n_cases": 1861
+    }
+  },
+  "benchmark2b_cold_74_tags": {
+    "trained_audio_macro_auc": 0.7620402793561423,
+    "trained_audio_macro_ap": 0.2928470387980256,
+    "raw_vggish_probe_macro_auc": 0.7063458984868257,
+    "raw_vggish_probe_macro_ap": 0.24611813416247005,
+    "n_evaluated_tags": 62,
+    "by_group": {
+      "lang": {
+        "trained_macro_auc": 0.8378245183067644,
+        "trained_macro_ap": 0.4990764186669243,
+        "raw_vggish_macro_auc": 0.725026022748085,
+        "n_tags": 6
+      },
+      "genre": {
+        "trained_macro_auc": 0.809791262805985,
+        "trained_macro_ap": 0.2880574032404016,
+        "raw_vggish_macro_auc": 0.7400067556223708,
+        "n_tags": 20
+      },
+      "scene": {
+        "trained_macro_auc": 0.6993007425954225,
+        "trained_macro_ap": 0.1650975778823194,
+        "raw_vggish_macro_auc": 0.6704629361680952,
+        "n_tags": 12
+      },
+      "emo": {
+        "trained_macro_auc": 0.7070864403807082,
+        "trained_macro_ap": 0.4468148125710964,
+        "raw_vggish_macro_auc": 0.6854368775506194,
+        "n_tags": 12
+      },
+      "theme": {
+        "trained_macro_auc": 0.7704799982873477,
+        "trained_macro_ap": 0.18213355511428356,
+        "raw_vggish_macro_auc": 0.700307908695727,
+        "n_tags": 11
+      },
+      "misc": {
+        "trained_macro_auc": 0.6717987772461456,
+        "trained_macro_ap": 0.05449203696989868,
+        "raw_vggish_macro_auc": 0.668969696969697,
+        "n_tags": 1
+      }
+    }
+  },
+  "benchmark3_expanded_zh_300k_pool": {
+    "s16k_warm_full_pool_z_fused": {
+      "recall@20": 0.08704209352327205,
+      "recall@50": 0.12964822946060334,
+      "ndcg@20": 0.0764125328140698,
+      "hitrate@20": 0.28424153166421207,
+      "mrr@50": 0.13026923329321557,
+      "n_cases": 3395
+    },
+    "s16k_zh_playlists_full_pool_z_fused": {
+      "recall@20": 0.08004907315513088,
+      "recall@50": 0.12932764754310455,
+      "ndcg@20": 0.06369727037822497,
+      "hitrate@20": 0.2608370702541106,
+      "mrr@50": 0.10265323194642548,
+      "n_cases": 1338
+    },
+    "sp2025_zh_test_z_fused": {
+      "recall@20": 0.203540353912138,
+      "recall@50": 0.35767902305014526,
+      "ndcg@20": 0.2870186291464096,
+      "hitrate@20": 0.6111111111111112,
+      "mrr@50": 0.4373063973063973,
+      "n_cases": 18
+    },
+    "sp2025_zh_test_z_content_only": {
+      "recall@20": 0.21179977821840495,
+      "recall@50": 0.34034445205344555,
+      "ndcg@20": 0.28907523993721035,
+      "hitrate@20": 0.6666666666666666,
+      "mrr@50": 0.40341209716209714,
+      "n_cases": 18
+    },
+    "sp2025_zh_test_route1_cf": {
+      "recall@20": 0.1418435922738469,
+      "recall@50": 0.2321303855145036,
+      "ndcg@20": 0.2165692581828843,
+      "hitrate@20": 0.6111111111111112,
+      "mrr@50": 0.3441231017985404,
+      "n_cases": 18
+    },
+    "cross_modal_audio_to_content_unseen_s16k": {
+      "n_songs": 2000,
+      "top1": 0.0005000000237487257,
+      "recall@10": 0.003000000026077032,
+      "recall@20": 0.005000000353902578
+    }
+  },
+  "qualitative": [
+    {
+      "scenario": "1. 周杰伦经典全集检验（此前 v1 严重缺失）",
+      "seeds": [
+        "七里香 - 周杰伦 [lin3046, pl=17]",
+        "晴天 - 周杰伦 [lin3046, pl=18]",
+        "说好的幸福呢 - 周杰伦 [lin3046, pl=17]",
+        "夜曲 - 周杰伦 [lin3046, pl=16]"
+      ],
+      "balanced": [
+        {
+          "name": "给我一首歌的时间",
+          "artist": "周杰伦",
+          "language": "zh",
+          "n_playlists": 15,
+          "similarity": 0.9791197776794434,
+          "score": 1.3422138690948486,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "搁浅",
+          "artist": "周杰伦",
+          "language": "zh",
+          "n_playlists": 18,
+          "similarity": 0.9752188920974731,
+          "score": 1.341616153717041,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "不是因为寂寞才想你",
+          "artist": "T.R.Y",
+          "language": "zh",
+          "n_playlists": 6,
+          "similarity": 0.8934417366981506,
+          "score": 1.2150006294250488,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        },
+        {
+          "name": "你不会",
+          "artist": "S.H.E",
+          "language": "zh",
+          "n_playlists": 7,
+          "similarity": 0.88576740026474,
+          "score": 1.208223581314087,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        },
+        {
+          "name": "不想长大 (Live)",
+          "artist": "S.H.E",
+          "language": "zh",
+          "n_playlists": 7,
+          "similarity": 0.8858785629272461,
+          "score": 1.2040214538574219,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "好朋友",
+          "artist": "罗志祥",
+          "language": "zh",
+          "n_playlists": 8,
+          "similarity": 0.8807149529457092,
+          "score": 1.2008720636367798,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        },
+        {
+          "name": "泡沫",
+          "artist": "邓紫棋",
+          "language": "zh",
+          "n_playlists": 18,
+          "similarity": 0.8598100543022156,
+          "score": 1.198107123374939,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "表达爱",
+          "artist": "林俊杰",
+          "language": "zh",
+          "n_playlists": 4,
+          "similarity": 0.8889445066452026,
+          "score": 1.197950839996338,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        },
+        {
+          "name": "我的秘密 (MySecret)",
+          "artist": "邓紫棋",
+          "language": "zh",
+          "n_playlists": 16,
+          "similarity": 0.8543039560317993,
+          "score": 1.1864526271820068,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "那女孩对我说",
+          "artist": "林俊杰",
+          "language": "zh",
+          "n_playlists": 8,
+          "similarity": 0.8666767477989197,
+          "score": 1.1859091520309448,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        }
+      ],
+      "discovery": [
+        {
+          "name": "爸 我回来了＋心事谁人知",
+          "artist": "周杰伦",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.952096700668335,
+          "score": 1.2045247554779053,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "爸 我回来了+心事谁人知 - Live",
+          "artist": "周杰伦",
+          "language": "zh",
+          "n_playlists": 2,
+          "similarity": 0.9548027515411377,
+          "score": 1.1875725984573364,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "收留我",
+          "artist": "S.H.E",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.865099310874939,
+          "score": 1.0957261323928833,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "星星之火",
+          "artist": "S.H.E",
+          "language": "zh",
+          "n_playlists": 2,
+          "similarity": 0.8768284916877747,
+          "score": 1.0902284383773804,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "STILL MOVING UNDER GUNFIRE",
+          "artist": "林俊杰",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8521022796630859,
+          "score": 1.079323172569275,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "表达爱",
+          "artist": "林俊杰",
+          "language": "zh",
+          "n_playlists": 4,
+          "similarity": 0.8889445066452026,
+          "score": 1.0772429704666138,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        },
+        {
+          "name": "不是因为寂寞才想你",
+          "artist": "T.R.Y",
+          "language": "zh",
+          "n_playlists": 6,
+          "similarity": 0.8934417366981506,
+          "score": 1.0690573453903198,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        },
+        {
+          "name": "曾经的我们",
+          "artist": "水邪天",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8410698175430298,
+          "score": 1.0661267042160034,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "我未惊过",
+          "artist": "杨爱瑾",
+          "language": "zh",
+          "n_playlists": 2,
+          "similarity": 0.854934811592102,
+          "score": 1.0629225969314575,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "塞纳河 Seine River",
+          "artist": "邓紫棋",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8344719409942627,
+          "score": 1.0572489500045776,
+          "top_tags": [
+            "华语",
+            "流行",
+            "怀旧"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "2. 华语新生代与独立摇滚检验（林宥嘉/告五人/单依纯/万青）",
+      "seeds": [
+        "披星戴月的想你 - 告五人 [s16k, pl=16]",
+        "说谎 - 林宥嘉 [lin3046, pl=13]",
+        "永不失联的爱 - 周兴哲 [s16k, pl=33]",
+        "杀死那个石家庄人 - 万能青年旅店 [s16k, pl=39]"
+      ],
+      "balanced": [
+        {
+          "name": "你所到之处 (就下雨)",
+          "artist": "告五人",
+          "language": "zh",
+          "n_playlists": 9,
+          "similarity": 0.9558096528053284,
+          "score": 1.2772163152694702,
+          "top_tags": [
+            "华语",
+            "浪漫"
+          ]
+        },
+        {
+          "name": "爱你我没问题",
+          "artist": "告五人",
+          "language": "zh",
+          "n_playlists": 10,
+          "similarity": 0.9461357593536377,
+          "score": 1.2740230560302734,
+          "top_tags": [
+            "浪漫",
+            "华语",
+            "摇滚"
+          ]
+        },
+        {
+          "name": "挚友",
+          "artist": "周兴哲",
+          "language": "zh",
+          "n_playlists": 21,
+          "similarity": 0.9193246364593506,
+          "score": 1.2572203874588013,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        },
+        {
+          "name": "如果雨之后",
+          "artist": "周兴哲",
+          "language": "zh",
+          "n_playlists": 17,
+          "similarity": 0.9169097542762756,
+          "score": 1.2493175268173218,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        },
+        {
+          "name": "十二月的奇迹",
+          "artist": "呆呆破",
+          "language": "zh",
+          "n_playlists": 43,
+          "similarity": 0.8660212755203247,
+          "score": 1.2101545333862305,
+          "top_tags": [
+            "流行",
+            "华语",
+            "伤感"
+          ]
+        },
+        {
+          "name": "安九",
+          "artist": "老王乐队",
+          "language": "zh",
+          "n_playlists": 12,
+          "similarity": 0.877648651599884,
+          "score": 1.2002793550491333,
+          "top_tags": [
+            "摇滚",
+            "华语",
+            "放松"
+          ]
+        },
+        {
+          "name": "落地之前",
+          "artist": "郭顶",
+          "language": "zh",
+          "n_playlists": 9,
+          "similarity": 0.8838187456130981,
+          "score": 1.1934093236923218,
+          "top_tags": [
+            "安静",
+            "伤感",
+            "治愈"
+          ]
+        },
+        {
+          "name": "天真有邪",
+          "artist": "林宥嘉",
+          "language": "zh",
+          "n_playlists": 12,
+          "similarity": 0.8832255005836487,
+          "score": 1.1913366317749023,
+          "top_tags": [
+            "华语",
+            "伤感",
+            "流行"
+          ]
+        },
+        {
+          "name": "何必",
+          "artist": "于文文",
+          "language": "zh",
+          "n_playlists": 25,
+          "similarity": 0.8559542298316956,
+          "score": 1.1862080097198486,
+          "top_tags": [
+            "流行",
+            "华语",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "黑暗的尽头",
+          "artist": "Crispy脆乐团",
+          "language": "zh",
+          "n_playlists": 12,
+          "similarity": 0.8671524524688721,
+          "score": 1.1841192245483398,
+          "top_tags": [
+            "华语",
+            "流行",
+            "摇滚"
+          ]
+        }
+      ],
+      "discovery": [
+        {
+          "name": "远距离恋爱",
+          "artist": "告五人",
+          "language": "zh",
+          "n_playlists": 7,
+          "similarity": 0.9531509280204773,
+          "score": 1.1095789670944214,
+          "top_tags": [
+            "浪漫",
+            "华语",
+            "摇滚"
+          ]
+        },
+        {
+          "name": "我想要占据你 (Live)",
+          "artist": "告五人",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8873839378356934,
+          "score": 1.1094515323638916,
+          "top_tags": [
+            "欧美",
+            "流行",
+            "治愈"
+          ]
+        },
+        {
+          "name": "妈妈，我...",
+          "artist": "朴树",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8566208481788635,
+          "score": 1.0660988092422485,
+          "top_tags": [
+            "华语",
+            "电子",
+            "孤独"
+          ]
+        },
+        {
+          "name": "你就像个小孩 (Live版)",
+          "artist": "胡夏",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8475198149681091,
+          "score": 1.0632585287094116,
+          "top_tags": [
+            "华语",
+            "流行",
+            "治愈"
+          ]
+        },
+        {
+          "name": "硬汉",
+          "artist": "腰乐队",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8550158143043518,
+          "score": 1.0611310005187988,
+          "top_tags": [
+            "摇滚",
+            "民谣",
+            "兴奋"
+          ]
+        },
+        {
+          "name": "北极星的眼泪 (Live版)",
+          "artist": "米卡",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8439879417419434,
+          "score": 1.0600765943527222,
+          "top_tags": [
+            "华语",
+            "怀旧",
+            "综艺"
+          ]
+        },
+        {
+          "name": "伟大的演奏家",
+          "artist": "木马乐队",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8496574759483337,
+          "score": 1.0597647428512573,
+          "top_tags": [
+            "华语",
+            "摇滚",
+            "孤独"
+          ]
+        },
+        {
+          "name": "伤心的人",
+          "artist": "五条人",
+          "language": "zh",
+          "n_playlists": 2,
+          "similarity": 0.8601691126823425,
+          "score": 1.0575695037841797,
+          "top_tags": [
+            "民谣",
+            "治愈"
+          ]
+        },
+        {
+          "name": "爱在身边",
+          "artist": "周兴哲",
+          "language": "zh",
+          "n_playlists": 3,
+          "similarity": 0.8738123774528503,
+          "score": 1.0575224161148071,
+          "top_tags": [
+            "华语",
+            "流行",
+            "浪漫"
+          ]
+        },
+        {
+          "name": "不算",
+          "artist": "孟慧圆",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8402360081672668,
+          "score": 1.0542107820510864,
+          "top_tags": [
+            "旅行",
+            "放松"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "3. 华语民谣热门检验（均衡 vs 挖宝）",
+      "seeds": [
+        "写给黄淮 - 小石头和孩子们 (pl=3)",
+        "可能否 - 阮豆 (pl=27)",
+        "童话镇 - 灿烂 (pl=22)"
+      ],
+      "balanced": [
+        {
+          "name": "斑马斑马",
+          "artist": "房东的猫",
+          "language": "zh",
+          "n_playlists": 40,
+          "similarity": 0.8898003697395325,
+          "score": 1.238077163696289,
+          "top_tags": [
+            "华语",
+            "民谣",
+            "伤感"
+          ]
+        },
+        {
+          "name": "小诗人",
+          "artist": "留声玩具",
+          "language": "zh",
+          "n_playlists": 16,
+          "similarity": 0.8950850367546082,
+          "score": 1.22663414478302,
+          "top_tags": [
+            "民谣",
+            "华语",
+            "治愈"
+          ]
+        },
+        {
+          "name": "纸短情长",
+          "artist": "花粥",
+          "language": "zh",
+          "n_playlists": 20,
+          "similarity": 0.891594409942627,
+          "score": 1.222280502319336,
+          "top_tags": [
+            "华语",
+            "民谣",
+            "流行"
+          ]
+        },
+        {
+          "name": "玫瑰",
+          "artist": "韩尚霏",
+          "language": "zh",
+          "n_playlists": 27,
+          "similarity": 0.8754734396934509,
+          "score": 1.2170228958129883,
+          "top_tags": [
+            "华语",
+            "民谣",
+            "伤感"
+          ]
+        },
+        {
+          "name": "是我在做多情种（原著版）",
+          "artist": "刘旭阳",
+          "language": "zh",
+          "n_playlists": 22,
+          "similarity": 0.8746882081031799,
+          "score": 1.2102389335632324,
+          "top_tags": [
+            "华语",
+            "伤感",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "陈小姐的话",
+          "artist": "楚胜尧",
+          "language": "zh",
+          "n_playlists": 12,
+          "similarity": 0.8841342329978943,
+          "score": 1.2076090574264526,
+          "top_tags": [
+            "民谣",
+            "华语",
+            "孤独"
+          ]
+        },
+        {
+          "name": "秋酿",
+          "artist": "房东的猫",
+          "language": "zh",
+          "n_playlists": 19,
+          "similarity": 0.875200629234314,
+          "score": 1.204182505607605,
+          "top_tags": [
+            "华语",
+            "民谣",
+            "治愈"
+          ]
+        },
+        {
+          "name": "奇妙能力歌",
+          "artist": "陈粒",
+          "language": "zh",
+          "n_playlists": 21,
+          "similarity": 0.8745670318603516,
+          "score": 1.2020760774612427,
+          "top_tags": [
+            "华语",
+            "民谣",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "我在昨天的梦里又看见了你",
+          "artist": "枯木逢春",
+          "language": "zh",
+          "n_playlists": 15,
+          "similarity": 0.8744267225265503,
+          "score": 1.2003004550933838,
+          "top_tags": [
+            "民谣",
+            "华语",
+            "伤感"
+          ]
+        },
+        {
+          "name": "野草与栀子花",
+          "artist": "林三柒",
+          "language": "zh",
+          "n_playlists": 4,
+          "similarity": 0.8995522856712341,
+          "score": 1.1984363794326782,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        }
+      ],
+      "discovery": [
+        {
+          "name": "婚后情书",
+          "artist": "一块石头",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8770244121551514,
+          "score": 1.1055113077163696,
+          "top_tags": [
+            "民谣",
+            "伤感"
+          ]
+        },
+        {
+          "name": "莎娜姑娘",
+          "artist": "陈硕子",
+          "language": "zh",
+          "n_playlists": 2,
+          "similarity": 0.8946693539619446,
+          "score": 1.097276210784912,
+          "top_tags": [
+            "华语",
+            "民谣",
+            "治愈"
+          ]
+        },
+        {
+          "name": "没有时间了",
+          "artist": "李晋",
+          "language": "zh",
+          "n_playlists": 3,
+          "similarity": 0.8931590914726257,
+          "score": 1.0864322185516357,
+          "top_tags": [
+            "华语",
+            "民谣",
+            "孤独"
+          ]
+        },
+        {
+          "name": "爱你无关风与月",
+          "artist": "仙草文化",
+          "language": "zh",
+          "n_playlists": 2,
+          "similarity": 0.8834760785102844,
+          "score": 1.0852832794189453,
+          "top_tags": [
+            "民谣",
+            "夜晚",
+            "治愈"
+          ]
+        },
+        {
+          "name": "平凡",
+          "artist": "王豪",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8635618686676025,
+          "score": 1.084150791168213,
+          "top_tags": [
+            "华语",
+            "民谣",
+            "安静"
+          ]
+        },
+        {
+          "name": "山城姑娘",
+          "artist": "李好",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8591326475143433,
+          "score": 1.0802085399627686,
+          "top_tags": [
+            "轻音乐",
+            "孤独",
+            "器乐"
+          ]
+        },
+        {
+          "name": "故事不违人心",
+          "artist": "随安",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.8559675812721252,
+          "score": 1.079111933708191,
+          "top_tags": [
+            "华语",
+            "民谣",
+            "浪漫"
+          ]
+        },
+        {
+          "name": "她",
+          "artist": "曾雪雅",
+          "language": "zh",
+          "n_playlists": 3,
+          "similarity": 0.8902450799942017,
+          "score": 1.0782880783081055,
+          "top_tags": [
+            "华语",
+            "民谣",
+            "安静"
+          ]
+        },
+        {
+          "name": "野草与栀子花",
+          "artist": "林三柒",
+          "language": "zh",
+          "n_playlists": 4,
+          "similarity": 0.8995522856712341,
+          "score": 1.077728509902954,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        },
+        {
+          "name": "和你在一起",
+          "artist": "程明",
+          "language": "zh",
+          "n_playlists": 3,
+          "similarity": 0.8822855949401855,
+          "score": 1.0755811929702759,
+          "top_tags": [
+            "民谣",
+            "怀旧",
+            "华语"
+          ]
+        }
+      ]
+    },
+    {
+      "scenario": "4. 严格零样本冷启动（纯 30s 音频跨大曲库检索）",
+      "seeds": [
+        "离别开出花 - 就是南方凯 (UNSEEN cold_test)"
+      ],
+      "balanced": [
+        {
+          "name": "西厢寻他 (DJ阿远版)",
+          "artist": "伯爵Johnny",
+          "language": "zh",
+          "n_playlists": 17,
+          "similarity": 0.9494158029556274,
+          "score": 1.30902898311615,
+          "top_tags": [
+            "古风",
+            "华语",
+            "伤感"
+          ]
+        },
+        {
+          "name": "天下",
+          "artist": "en",
+          "language": "zh",
+          "n_playlists": 66,
+          "similarity": 0.9222005605697632,
+          "score": 1.3078680038452148,
+          "top_tags": [
+            "华语",
+            "流行",
+            "伤感"
+          ]
+        },
+        {
+          "name": "可能",
+          "artist": "程响",
+          "language": "zh",
+          "n_playlists": 37,
+          "similarity": 0.9299519658088684,
+          "score": 1.3033795356750488,
+          "top_tags": [
+            "流行",
+            "华语",
+            "浪漫"
+          ]
+        },
+        {
+          "name": "快乐阿拉蕾",
+          "artist": "邵雨涵",
+          "language": "zh",
+          "n_playlists": 9,
+          "similarity": 0.948365330696106,
+          "score": 1.2930212020874023,
+          "top_tags": [
+            "华语",
+            "流行",
+            "酒吧"
+          ]
+        },
+        {
+          "name": "根本你不懂得爱我 (DJ抖音版)",
+          "artist": "顾北笙",
+          "language": "zh",
+          "n_playlists": 9,
+          "similarity": 0.9476748704910278,
+          "score": 1.2921581268310547,
+          "top_tags": [
+            "粤语",
+            "驾车",
+            "酒吧"
+          ]
+        },
+        {
+          "name": "侧脸",
+          "artist": "于果",
+          "language": "zh",
+          "n_playlists": 22,
+          "similarity": 0.9289339184761047,
+          "score": 1.2895547151565552,
+          "top_tags": [
+            "流行",
+            "伤感",
+            "华语"
+          ]
+        },
+        {
+          "name": "不灭莲 (DJ默涵版)",
+          "artist": "定海神棍",
+          "language": "zh",
+          "n_playlists": 12,
+          "similarity": 0.9344027638435364,
+          "score": 1.2821271419525146,
+          "top_tags": [
+            "兴奋",
+            "流行",
+            "驾车"
+          ]
+        },
+        {
+          "name": "我的真心打水漂 (DJ默涵版)",
+          "artist": "定海神棍",
+          "language": "zh",
+          "n_playlists": 3,
+          "similarity": 0.9533185362815857,
+          "score": 1.2763054370880127,
+          "top_tags": [
+            "驾车",
+            "华语",
+            "酒吧"
+          ]
+        },
+        {
+          "name": "一分一寸",
+          "artist": "不是花火呀",
+          "language": "zh",
+          "n_playlists": 32,
+          "similarity": 0.9109470844268799,
+          "score": 1.2760964632034302,
+          "top_tags": [
+            "华语",
+            "流行",
+            "治愈"
+          ]
+        },
+        {
+          "name": "客子光阴 (DJ Yaha)",
+          "artist": "七叔-叶泽浩",
+          "language": "zh",
+          "n_playlists": 7,
+          "similarity": 0.9387644529342651,
+          "score": 1.2754416465759277,
+          "top_tags": [
+            "华语",
+            "古风",
+            "流行"
+          ]
+        }
+      ],
+      "discovery": [
+        {
+          "name": "不爱．请闪开",
+          "artist": "萧亚轩",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.9481906294822693,
+          "score": 1.2005808353424072,
+          "top_tags": [
+            "华语",
+            "舞曲",
+            "怀旧"
+          ]
+        },
+        {
+          "name": "桃花运 (DJ完整版)",
+          "artist": "唐小力",
+          "language": "zh",
+          "n_playlists": 2,
+          "similarity": 0.9551795721054077,
+          "score": 1.1890438795089722,
+          "top_tags": [
+            "华语",
+            "舞曲",
+            "驾车"
+          ]
+        },
+        {
+          "name": "恭喜发大财",
+          "artist": "至上励合",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.9385254383087158,
+          "score": 1.1884993314743042,
+          "top_tags": [
+            "华语",
+            "快乐"
+          ]
+        },
+        {
+          "name": "依兰爱情故事（DJ车载版）",
+          "artist": "歌者达达",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.9358084797859192,
+          "score": 1.185103178024292,
+          "top_tags": [
+            "流行",
+            "舞曲",
+            "兴奋"
+          ]
+        },
+        {
+          "name": "崔子格-好男人都死哪去了DJ版",
+          "artist": "三人行影音工作室",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.9318797588348389,
+          "score": 1.1801923513412476,
+          "top_tags": [
+            "欧美",
+            "流行",
+            "兴奋"
+          ]
+        },
+        {
+          "name": "戏梦 (DJ京仔版)",
+          "artist": "咖菲",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.9270575642585754,
+          "score": 1.1741645336151123,
+          "top_tags": [
+            "驾车",
+            "酒吧",
+            "兴奋"
+          ]
+        },
+        {
+          "name": "我的真心打水漂 (DJ默涵版)",
+          "artist": "定海神棍",
+          "language": "zh",
+          "n_playlists": 3,
+          "similarity": 0.9533185362815857,
+          "score": 1.1723333597183228,
+          "top_tags": [
+            "驾车",
+            "华语",
+            "酒吧"
+          ]
+        },
+        {
+          "name": "风雨飘洒 (DJR7版)",
+          "artist": "咖菲",
+          "language": "zh",
+          "n_playlists": 2,
+          "similarity": 0.9416563510894775,
+          "score": 1.1721397638320923,
+          "top_tags": [
+            "驾车",
+            "兴奋",
+            "电子"
+          ]
+        },
+        {
+          "name": "穿越时空（DJAh版）",
+          "artist": "苏星婕",
+          "language": "zh",
+          "n_playlists": 2,
+          "similarity": 0.941150426864624,
+          "score": 1.171507477760315,
+          "top_tags": [
+            "流行",
+            "伤感",
+            "华语"
+          ]
+        },
+        {
+          "name": "国粤语VinaHouse音乐走过肥雪专场的鬼新娘DJ舞曲",
+          "artist": "林越南",
+          "language": "zh",
+          "n_playlists": 1,
+          "similarity": 0.9235230684280396,
+          "score": 1.1697463989257812,
+          "top_tags": [
+            "华语",
+            "粤语",
+            "怀旧"
+          ]
+        }
+      ]
+    }
+  ],
+  "quantization_parity": {
+    "fp16": {
+      "recall@20": 0.08705191188360586,
+      "recall@50": 0.12964822946060334,
+      "ndcg@20": 0.07641969868822189,
+      "hitrate@20": 0.28424153166421207,
+      "mrr@50": 0.13027281219011544,
+      "n_cases": 3395
+    },
+    "int8": {
+      "recall@20": 0.08724069752144428,
+      "recall@50": 0.12971970013844428,
+      "ndcg@20": 0.07651942090685675,
+      "hitrate@20": 0.28424153166421207,
+      "mrr@50": 0.13033365520589307,
+      "n_cases": 3395
+    },
+    "abs_diff_recall20": 0.00018878563783841784,
+    "mean_cosine_error": 2.8900616598548368e-05
+  },
+  "hybrid_audio_plus_cf_full_pool": {
+    "recall@20": 0.08948842675039209,
+    "recall@50": 0.12866403562727963,
+    "ndcg@20": 0.08413381907566678,
+    "hitrate@20": 0.29896907216494845,
+    "mrr@50": 0.15059240873622085,
+    "n_cases": 3395
+  }
+}

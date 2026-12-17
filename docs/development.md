@@ -139,7 +139,23 @@ llms:
 
 1.  **定义接口**: 在 `pkg/llm/client.go` 中查看 `Client` 接口定义。
 2.  **实现 Client**: 在 `pkg/llm/` 下新建文件（如 `gemini.go`），实现该接口。
-3.  **修改注册逻辑**: 
+3.  **修改注册逻辑**:
     *   修改 `cmd/recommend/setup.go`。
     *   在注册 `recall_llm` 时，检查 `llmCfg` 中的类型字段（可能需要扩展 `LLMGlobalConfig` 结构体来支持 distinguishing provider type）。
-    *   根据类型初始化不同的 Client (OpenAIClient vs GeminiClient)。
+    *   根据类型初始化不同的 Client (`OpenAIClient` vs `GeminiClient`)。
+
+> 更多关于模型训练、双向量量化格式 `MAUD01`、低内存 `pread` 流式架构与 v2 四阶段流水线的源码级拆解，请阅读 [模型训练与系统架构详解](model_training_and_architecture.md) 与 [training/README.md](../training/README.md)。
+
+---
+
+## 4. v2 核心节点扩展指南（`configs/pipelines_v2.json`）
+
+v2 流水线采用固定上下文结构传递多兴趣画像与跨路召回信号，核心内置节点均位于 `internal/nodes/` 并支持按参数复用或扩展：
+
+* **`profile_builder`**：读取目录与索引，合并请求收藏、近期播放、历史 14 天曝光和正负反馈，构建 `UserProfile`（音频/CF 多兴趣中心、排斥中心、`excludeBits` 排除位图、场景随机种子）。
+* **`recall_vector`**：通过 `space`（`"audio"` 或 `"cf"`）流式扫描 Int8 索引，支持热度幂律调节 `popularity_alpha`、语种偏好 `lang_boost`、`max_per_artist` 限流与 `is_discovery` 冷门宝藏过滤。
+* **`recall_graph`**：基于共享倒排表按轮询（Round-Robin）配额召回同艺人热门作品与相关标签佳作。
+* **`rank_multifeature`**：统一补全跨通道音频/CF 相似度、多路命中共识分、饱和流行度、语种/标签分及排斥惩罚，并输出 `score_breakdown` 与中文推荐理由 `reason`。
+* **`rerank_mmr`**：执行滑动窗口 MMR 多样性重排、同艺人隔断限制与 `explore_ratio` 均匀探索插槽。
+
+> 注意：仓库底层约束为 `go 1.18`（见 `go.mod`），扩展节点或公共库时请避免引入 Go 1.21+ 标准库或内置函数（如 `min`/`max`、`slices`、`maps`、`math/rand/v2`）。
